@@ -1,0 +1,617 @@
+<?xml version="1.0" encoding="UTF-8"?><svg xmlns="http://www.w3.org/2000/svg" width="1370" height="3100" viewBox="0 0 1370 3100" role="img" aria-labelledby="title desc" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif">
+<title id="title">Bili听 Android 设计稿 06：字幕与歌词导入、同步和编辑</title><desc id="desc">九个手机界面展示完整播放器右滑进入歌词页，扫描、联网、本地导入，共用预览，整体时间调整以及逐行编辑。</desc><defs><linearGradient id="art" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#92a7cf"/><stop offset=".55" stop-color="#7a7eac"/><stop offset="1" stop-color="#39486e"/></linearGradient></defs>
+<rect x="0" y="0" width="1370" height="3100" rx="0" fill="#edf0f4" stroke="none" stroke-width="1" opacity="1"/>
+<rect x="0" y="0" width="1370" height="6" rx="0" fill="#ec649a" stroke="none" stroke-width="1" opacity="1"/>
+<text x="48" y="43" font-size="22" fill="#242632" font-weight="720" text-anchor="start" dominant-baseline="middle">Bili听 / Android 设计稿 06</text>
+<text x="48" y="78" font-size="26" fill="#242632" font-weight="750" text-anchor="start" dominant-baseline="middle">三种歌词导入  ·  右滑歌词页  ·  时间轴与文本编辑</text>
+<text x="1322" y="43" font-size="13" fill="#858a98" font-weight="650" text-anchor="end" dominant-baseline="middle">延续 V5 · 原创示例文本 · 待确认</text>
+<text x="48" y="126" font-size="13" fill="#c6457b" font-weight="700" text-anchor="start" dominant-baseline="middle">01</text>
+<text x="80" y="126" font-size="18" fill="#242632" font-weight="720" text-anchor="start" dominant-baseline="middle">完整播放器</text>
+<text x="438" y="126" font-size="11" fill="#858a98" font-weight="400" text-anchor="end" dominant-baseline="middle">右滑进入歌词</text>
+<rect x="47" y="149" width="392" height="846" rx="30" fill="#ffffff" stroke="#d4d9e2" stroke-width="1" opacity="1"/>
+<clipPath id="phone48-150"><rect x="48" y="150" width="390" height="844" rx="29"/></clipPath><g clip-path="url(#phone48-150)">
+<rect x="48" y="150" width="390" height="844" rx="0" fill="#f7f8fa" stroke="none" stroke-width="1" opacity="1"/>
+<text x="71" y="170" font-size="12" fill="#242632" font-weight="700" text-anchor="start" dominant-baseline="middle">22:10</text>
+<text x="346" y="170" font-size="11" fill="#242632" font-weight="650" text-anchor="start" dominant-baseline="middle">5G</text>
+<g transform="translate(367 162) scale(0.5833333333333334)" color="#242632" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9a14 14 0 0 1 18 0M6 13a9 9 0 0 1 12 0m-9 4a4 4 0 0 1 6 0"/></g>
+<text x="386" y="170" font-size="11" fill="#242632" font-weight="650" text-anchor="start" dominant-baseline="middle">82%</text>
+<rect x="412" y="166" width="15" height="8" rx="2" fill="none" stroke="#242632" stroke-width="1" opacity="1"/>
+<rect x="414" y="168" width="10" height="4" rx="1" fill="#242632" stroke="none" stroke-width="1" opacity="1"/>
+<g transform="translate(65 201) scale(1.125)" color="#242632" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 9 7 7 7-7"/></g>
+<text x="243" y="208" font-size="17" fill="#242632" font-weight="700" text-anchor="middle" dominant-baseline="middle">正在播放</text>
+<text x="243" y="231" font-size="11" fill="#858a98" font-weight="400" text-anchor="middle" dominant-baseline="middle">我的播放列表</text>
+<rect x="354" y="195" width="68" height="40" rx="12" fill="#fce8f0" stroke="none" stroke-width="1" opacity="1"/>
+<g transform="translate(362 205) scale(0.75)" color="#c6457b" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-4-4 4 4 4-4M4 15v6h16v-6"/></g>
+<text x="385" y="215" font-size="12" fill="#c6457b" font-weight="650" text-anchor="start" dominant-baseline="middle">导入</text>
+<rect x="158" y="256" width="170" height="35" rx="12" fill="#ffffff" stroke="#e6e8ee" stroke-width="1" opacity="1"/>
+<rect x="243" y="258" width="83" height="31" rx="10" fill="#fce8f0" stroke="none" stroke-width="1" opacity="1"/>
+<g transform="translate(174 264) scale(0.75)" color="#858a98" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8m-8 4h8m-8 4h5"/></g>
+<text x="198" y="274" font-size="12" fill="#858a98" font-weight="650" text-anchor="start" dominant-baseline="middle">歌词</text>
+<g transform="translate(258 264) scale(0.75)" color="#c6457b" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13M9 18a3 3 0 1 1-3-3h3M20 16a3 3 0 1 1-3-3h3"/></g>
+<text x="282" y="274" font-size="12" fill="#c6457b" font-weight="650" text-anchor="start" dominant-baseline="middle">播放</text>
+<rect x="105" y="318" width="276" height="276" rx="23" fill="url(#art)" stroke="none" stroke-width="1" opacity="1"/>
+<g transform="translate(198.84 411.84000000000003) scale(3.68)" color="#ffffff" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13M9 18a3 3 0 1 1-3-3h3M20 16a3 3 0 1 1-3-3h3"/></g>
+<path d="M123 549 Q201.6 493 276.12 534 T363 506" fill="none" stroke="#ffffff" stroke-width="2" opacity=".22"/>
+<text x="74" y="634" font-size="24" fill="#242632" font-weight="720" text-anchor="start" dominant-baseline="middle">城市晚风</text>
+<text x="74" y="664" font-size="13" fill="#858a98" font-weight="400" text-anchor="start" dominant-baseline="middle">示例 UP 主</text>
+<rect x="74" y="703" width="338" height="43" rx="13" fill="#ffffff" stroke="#e6e8ee" stroke-width="1" opacity="1"/>
+<g transform="translate(89 715) scale(0.8333333333333334)" color="#c6457b" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15m-6-6 6 6-6 6"/></g>
+<text x="121" y="725" font-size="11" fill="#c6457b" font-weight="650" text-anchor="start" dominant-baseline="middle">向右滑进入歌词 · 点击「歌词」也可进入</text>
+<rect x="48" y="793" width="390" height="201" rx="0" fill="#f7f8fa" stroke="none" stroke-width="1" opacity="1"/>
+<rect x="76" y="806" width="334" height="4" rx="2" fill="#e4e5eb" stroke="none" stroke-width="1" opacity="1"/>
+<rect x="76" y="806" width="133" height="4" rx="2" fill="#ec649a" stroke="none" stroke-width="1" opacity="1"/>
+<circle cx="209" cy="808" r="6" fill="#ec649a" stroke="none" stroke-width="1"/>
+<text x="76" y="826" font-size="11" fill="#858a98" font-weight="400" text-anchor="start" dominant-baseline="middle">1:31</text>
+<text x="410" y="826" font-size="11" fill="#858a98" font-weight="400" text-anchor="end" dominant-baseline="middle">3:48</text>
+<g transform="translate(84 858) scale(1.0833333333333333)" color="#69717e" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h3c5 0 6 12 11 12h4m-3-3 3 3-3 3M3 18h3c2 0 4-3 6-6s3-6 5-6h4m-3-3 3 3-3 3"/></g>
+<g transform="translate(154 858) scale(1.0833333333333333)" color="#69717e" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m19 5-12 7 12 7z" fill="currentColor" stroke="none"/><path d="M5 5v14"/></g>
+<g transform="translate(306 858) scale(1.0833333333333333)" color="#69717e" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 5 12 7-12 7z" fill="currentColor" stroke="none"/><path d="M19 5v14"/></g>
+<g transform="translate(376 858) scale(1.0833333333333333)" color="#69717e" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h15l-3-3m3 3-3 3M20 16H5l3-3m-3 3 3 3"/></g>
+<circle cx="243" cy="871" r="30" fill="#ec649a" stroke="none" stroke-width="1"/>
+<g transform="translate(229 857) scale(1.1666666666666667)" color="#ffffff" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14" stroke-width="3"/></g>
+<rect x="68" y="917" width="350" height="49" rx="14" fill="#ffffff" stroke="#e6e8ee" stroke-width="1" opacity="1"/>
+<g transform="translate(80 930) scale(0.9583333333333334)" color="#858a98" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h13M4 11h13M4 16h8M18 10v9a2.5 2.5 0 1 1-2.5-2.5H18l4-1V9z"/></g>
+<text x="115" y="941" font-size="13" fill="#242632" font-weight="650" text-anchor="start" dominant-baseline="middle">播放队列 · 12 首</text>
+<g transform="translate(385 931) scale(0.875)" color="#858a98" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></g>
+<rect x="193" y="982" width="100" height="4" rx="2" fill="#353844" stroke="none" stroke-width="1" opacity="1"/>
+</g>
+<text x="243" y="1013" font-size="12" fill="#858a98" font-weight="650" text-anchor="middle" dominant-baseline="middle">完整播放器保留原有控制区，右上角导入</text>
+<text x="490" y="126" font-size="13" fill="#c6457b" font-weight="700" text-anchor="start" dominant-baseline="middle">02</text>
+<text x="522" y="126" font-size="18" fill="#242632" font-weight="720" text-anchor="start" dominant-baseline="middle">同步歌词页</text>
+<text x="880" y="126" font-size="11" fill="#858a98" font-weight="400" text-anchor="end" dominant-baseline="middle">左滑返回播放</text>
+<rect x="489" y="149" width="392" height="846" rx="30" fill="#ffffff" stroke="#d4d9e2" stroke-width="1" opacity="1"/>
+<clipPath id="phone490-150"><rect x="490" y="150" width="390" height="844" rx="29"/></clipPath><g clip-path="url(#phone490-150)">
+<rect x="490" y="150" width="390" height="844" rx="0" fill="#f7f8fa" stroke="none" stroke-width="1" opacity="1"/>
+<text x="513" y="170" font-size="12" fill="#242632" font-weight="700" text-anchor="start" dominant-baseline="middle">22:10</text>
+<text x="788" y="170" font-size="11" fill="#242632" font-weight="650" text-anchor="start" dominant-baseline="middle">5G</text>
+<g transform="translate(809 162) scale(0.5833333333333334)" color="#242632" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9a14 14 0 0 1 18 0M6 13a9 9 0 0 1 12 0m-9 4a4 4 0 0 1 6 0"/></g>
+<text x="828" y="170" font-size="11" fill="#242632" font-weight="650" text-anchor="start" dominant-baseline="middle">82%</text>
+<rect x="854" y="166" width="15" height="8" rx="2" fill="none" stroke="#242632" stroke-width="1" opacity="1"/>
+<rect x="856" y="168" width="10" height="4" rx="1" fill="#242632" stroke="none" stroke-width="1" opacity="1"/>
+<g transform="translate(507 201) scale(1.125)" color="#242632" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 9 7 7 7-7"/></g>
+<text x="685" y="208" font-size="17" fill="#242632" font-weight="700" text-anchor="middle" dominant-baseline="middle">歌词</text>
+<text x="685" y="231" font-size="11" fill="#858a98" font-weight="400" text-anchor="middle" dominant-baseline="middle">城市晚风 · 示例音频</text>
+<rect x="796" y="195" width="68" height="40" rx="12" fill="#fce8f0" stroke="none" stroke-width="1" opacity="1"/>
+<g transform="translate(804 205) scale(0.75)" color="#c6457b" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-4-4 4 4 4-4M4 15v6h16v-6"/></g>
+<text x="827" y="215" font-size="12" fill="#c6457b" font-weight="650" text-anchor="start" dominant-baseline="middle">导入</text>
+<rect x="600" y="256" width="170" height="35" rx="12" fill="#ffffff" stroke="#e6e8ee" stroke-width="1" opacity="1"/>
+<rect x="602" y="258" width="83" height="31" rx="10" fill="#fce8f0" stroke="none" stroke-width="1" opacity="1"/>
+<g transform="translate(616 264) scale(0.75)" color="#c6457b" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8m-8 4h8m-8 4h5"/></g>
+<text x="640" y="274" font-size="12" fill="#c6457b" font-weight="650" text-anchor="start" dominant-baseline="middle">歌词</text>
+<g transform="translate(700 264) scale(0.75)" color="#858a98" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13M9 18a3 3 0 1 1-3-3h3M20 16a3 3 0 1 1-3-3h3"/></g>
+<text x="724" y="274" font-size="12" fill="#858a98" font-weight="650" text-anchor="start" dominant-baseline="middle">播放</text>
+<rect x="506" y="304" width="358" height="49" rx="14" fill="#ffffff" stroke="#e6e8ee" stroke-width="1" opacity="1"/>
+<rect x="513" y="310" width="107" height="37" rx="12" fill="#fce8f0" stroke="none" stroke-width="1" opacity="1"/>
+<g transform="translate(524 319.5) scale(0.75)" color="#c6457b" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></g>
+<text x="548" y="328.5" font-size="12" fill="#c6457b" font-weight="650" text-anchor="start" dominant-baseline="middle">时间调整</text>
+<rect x="628" y="310" width="91" height="37" rx="12" fill="#fce8f0" stroke="none" stroke-width="1" opacity="1"/>
+<g transform="translate(639 319.5) scale(0.75)" color="#c6457b" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m4 15 11-11 5 5-11 11H4zM13 6l5 5"/></g>
+<text x="663" y="328.5" font-size="12" fill="#c6457b" font-weight="650" text-anchor="start" dominant-baseline="middle">编辑歌词</text>
+<text x="850" y="329" font-size="11" fill="#858a98" font-weight="650" text-anchor="end" dominant-baseline="middle">已导入</text>
+<text x="685" y="398" font-size="18" fill="#858a98" font-weight="500" text-anchor="middle" dominant-baseline="middle">路灯轻轻亮起来</text>
+<text x="685" y="426" font-size="10" fill="#a6aab4" font-weight="400" text-anchor="middle" dominant-baseline="middle">01:16.40</text>
+<text x="685" y="468" font-size="18" fill="#858a98" font-weight="500" text-anchor="middle" dominant-baseline="middle">风绕过安静的街</text>
+<text x="685" y="496" font-size="10" fill="#a6aab4" font-weight="400" text-anchor="middle" dominant-baseline="middle">01:22.20</text>
+<rect x="507" y="517" width="356" height="66" rx="16" fill="#fff1f6" stroke="none" stroke-width="1" opacity="1"/>
+<rect x="513" y="531" width="3" height="38" rx="1.5" fill="#ec649a" stroke="none" stroke-width="1" opacity="1"/>
+<g transform="translate(526 541) scale(0.75)" color="#c6457b" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10v4M7 7v10M12 3v18M17 7v10M21 10v4"/></g>
+<text x="685" y="538" font-size="22" fill="#c6457b" font-weight="720" text-anchor="middle" dominant-baseline="middle">把今天交给晚风</text>
+<text x="685" y="566" font-size="10" fill="#c6457b" font-weight="650" text-anchor="middle" dominant-baseline="middle">01:29.00</text>
+<text x="685" y="608" font-size="18" fill="#858a98" font-weight="500" text-anchor="middle" dominant-baseline="middle">让每一步都慢下来</text>
+<text x="685" y="636" font-size="10" fill="#a6aab4" font-weight="400" text-anchor="middle" dominant-baseline="middle">01:35.80</text>
+<text x="685" y="678" font-size="18" fill="#858a98" font-weight="500" text-anchor="middle" dominant-baseline="middle">在夜色里听见自己</text>
+<text x="685" y="706" font-size="10" fill="#a6aab4" font-weight="400" text-anchor="middle" dominant-baseline="middle">01:42.50</text>
+<text x="685" y="774" font-size="11" fill="#858a98" font-weight="400" text-anchor="middle" dominant-baseline="middle">点击歌词跳转 · 手动滚动后可回到当前行</text>
+<rect x="490" y="793" width="390" height="201" rx="0" fill="#f7f8fa" stroke="none" stroke-width="1" opacity="1"/>
+<rect x="518" y="806" width="334" height="4" rx="2" fill="#e4e5eb" stroke="none" stroke-width="1" opacity="1"/>
+<rect x="518" y="806" width="133" height="4" rx="2" fill="#ec649a" stroke="none" stroke-width="1" opacity="1"/>
+<circle cx="651" cy="808" r="6" fill="#ec649a" stroke="none" stroke-width="1"/>
+<text x="518" y="826" font-size="11" fill="#858a98" font-weight="400" text-anchor="start" dominant-baseline="middle">1:31</text>
+<text x="852" y="826" font-size="11" fill="#858a98" font-weight="400" text-anchor="end" dominant-baseline="middle">3:48</text>
+<g transform="translate(526 858) scale(1.0833333333333333)" color="#69717e" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h3c5 0 6 12 11 12h4m-3-3 3 3-3 3M3 18h3c2 0 4-3 6-6s3-6 5-6h4m-3-3 3 3-3 3"/></g>
+<g transform="translate(596 858) scale(1.0833333333333333)" color="#69717e" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m19 5-12 7 12 7z" fill="currentColor" stroke="none"/><path d="M5 5v14"/></g>
+<g transform="translate(748 858) scale(1.0833333333333333)" color="#69717e" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 5 12 7-12 7z" fill="currentColor" stroke="none"/><path d="M19 5v14"/></g>
+<g transform="translate(818 858) scale(1.0833333333333333)" color="#69717e" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h15l-3-3m3 3-3 3M20 16H5l3-3m-3 3 3 3"/></g>
+<circle cx="685" cy="871" r="30" fill="#ec649a" stroke="none" stroke-width="1"/>
+<g transform="translate(671 857) scale(1.1666666666666667)" color="#ffffff" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14" stroke-width="3"/></g>
+<rect x="510" y="917" width="350" height="49" rx="14" fill="#ffffff" stroke="#e6e8ee" stroke-width="1" opacity="1"/>
+<g transform="translate(522 930) scale(0.9583333333333334)" color="#858a98" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h13M4 11h13M4 16h8M18 10v9a2.5 2.5 0 1 1-2.5-2.5H18l4-1V9z"/></g>
+<text x="557" y="941" font-size="13" fill="#242632" font-weight="650" text-anchor="start" dominant-baseline="middle">播放队列 · 12 首</text>
+<g transform="translate(827 931) scale(0.875)" color="#858a98" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></g>
+<rect x="635" y="982" width="100" height="4" rx="2" fill="#353844" stroke="none" stroke-width="1" opacity="1"/>
+</g>
+<text x="685" y="1013" font-size="12" fill="#858a98" font-weight="650" text-anchor="middle" dominant-baseline="middle">高亮当前行 · 自动滚动 · 点歌词定位</text>
+<text x="932" y="126" font-size="13" fill="#c6457b" font-weight="700" text-anchor="start" dominant-baseline="middle">03</text>
+<text x="964" y="126" font-size="18" fill="#242632" font-weight="720" text-anchor="start" dominant-baseline="middle">导入方式</text>
+<text x="1322" y="126" font-size="11" fill="#858a98" font-weight="400" text-anchor="end" dominant-baseline="middle">底部弹窗</text>
+<rect x="931" y="149" width="392" height="846" rx="30" fill="#ffffff" stroke="#d4d9e2" stroke-width="1" opacity="1"/>
+<clipPath id="phone932-150"><rect x="932" y="150" width="390" height="844" rx="29"/></clipPath><g clip-path="url(#phone932-150)">
+<rect x="932" y="150" width="390" height="844" rx="0" fill="#f7f8fa" stroke="none" stroke-width="1" opacity="1"/>
+<text x="955" y="170" font-size="12" fill="#242632" font-weight="700" text-anchor="start" dominant-baseline="middle">22:10</text>
+<text x="1230" y="170" font-size="11" fill="#242632" font-weight="650" text-anchor="start" dominant-baseline="middle">5G</text>
+<g transform="translate(1251 162) scale(0.5833333333333334)" color="#242632" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9a14 14 0 0 1 18 0M6 13a9 9 0 0 1 12 0m-9 4a4 4 0 0 1 6 0"/></g>
+<text x="1270" y="170" font-size="11" fill="#242632" font-weight="650" text-anchor="start" dominant-baseline="middle">82%</text>
+<rect x="1296" y="166" width="15" height="8" rx="2" fill="none" stroke="#242632" stroke-width="1" opacity="1"/>
+<rect x="1298" y="168" width="10" height="4" rx="1" fill="#242632" stroke="none" stroke-width="1" opacity="1"/>
+<g transform="translate(949 201) scale(1.125)" color="#242632" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 9 7 7 7-7"/></g>
+<text x="1127" y="208" font-size="17" fill="#242632" font-weight="700" text-anchor="middle" dominant-baseline="middle">歌词</text>
+<text x="1127" y="231" font-size="11" fill="#858a98" font-weight="400" text-anchor="middle" dominant-baseline="middle">城市晚风 · 示例音频</text>
+<rect x="1238" y="195" width="68" height="40" rx="12" fill="#fce8f0" stroke="none" stroke-width="1" opacity="1"/>
+<g transform="translate(1246 205) scale(0.75)" color="#c6457b" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-4-4 4 4 4-4M4 15v6h16v-6"/></g>
+<text x="1269" y="215" font-size="12" fill="#c6457b" font-weight="650" text-anchor="start" dominant-baseline="middle">导入</text>
+<rect x="1042" y="256" width="170" height="35" rx="12" fill="#ffffff" stroke="#e6e8ee" stroke-width="1" opacity="1"/>
+<rect x="1044" y="258" width="83" height="31" rx="10" fill="#fce8f0" stroke="none" stroke-width="1" opacity="1"/>
+<g transform="translate(1058 264) scale(0.75)" color="#c6457b" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8m-8 4h8m-8 4h5"/></g>
+<text x="1082" y="274" font-size="12" fill="#c6457b" font-weight="650" text-anchor="start" dominant-baseline="middle">歌词</text>
+<g transform="translate(1142 264) scale(0.75)" color="#858a98" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13M9 18a3 3 0 1 1-3-3h3M20 16a3 3 0 1 1-3-3h3"/></g>
+<text x="1166" y="274" font-size="12" fill="#858a98" font-weight="650" text-anchor="start" dominant-baseline="middle">播放</text>
+<rect x="948" y="304" width="358" height="49" rx="14" fill="#ffffff" stroke="#e6e8ee" stroke-width="1" opacity="1"/>
+<rect x="955" y="310" width="107" height="37" rx="12" fill="#fce8f0" stroke="none" stroke-width="1" opacity="1"/>
+<g transform="translate(966 319.5) scale(0.75)" color="#c6457b" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></g>
+<text x="990" y="328.5" font-size="12" fill="#c6457b" font-weight="650" text-anchor="start" dominant-baseline="middle">时间调整</text>
+<rect x="1070" y="310" width="91" height="37" rx="12" fill="#fce8f0" stroke="none" stroke-width="1" opacity="1"/>
+<g transform="translate(1081 319.5) scale(0.75)" color="#c6457b" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m4 15 11-11 5 5-11 11H4zM13 6l5 5"/></g>
+<text x="1105" y="328.5" font-size="12" fill="#c6457b" font-weight="650" text-anchor="start" dominant-baseline="middle">编辑歌词</text>
+<text x="1292" y="329" font-size="11" fill="#858a98" font-weight="650" text-anchor="end" dominant-baseline="middle">已导入</text>
+<text x="1127" y="398" font-size="18" fill="#858a98" font-weight="500" text-anchor="middle" dominant-baseline="middle">路灯轻轻亮起来</text>
+<text x="1127" y="426" font-size="10" fill="#a6aab4" font-weight="400" text-anchor="middle" dominant-baseline="middle">01:16.40</text>
+<text x="1127" y="468" font-size="18" fill="#858a98" font-weight="500" text-anchor="middle" dominant-baseline="middle">风绕过安静的街</text>
+<text x="1127" y="496" font-size="10" fill="#a6aab4" font-weight="400" text-anchor="middle" dominant-baseline="middle">01:22.20</text>
+<rect x="949" y="517" width="356" height="66" rx="16" fill="#fff1f6" stroke="none" stroke-width="1" opacity="1"/>
+<rect x="955" y="531" width="3" height="38" rx="1.5" fill="#ec649a" stroke="none" stroke-width="1" opacity="1"/>
+<g transform="translate(968 541) scale(0.75)" color="#c6457b" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10v4M7 7v10M12 3v18M17 7v10M21 10v4"/></g>
+<text x="1127" y="538" font-size="22" fill="#c6457b" font-weight="720" text-anchor="middle" dominant-baseline="middle">把今天交给晚风</text>
+<text x="1127" y="566" font-size="10" fill="#c6457b" font-weight="650" text-anchor="middle" dominant-baseline="middle">01:29.00</text>
+<text x="1127" y="608" font-size="18" fill="#858a98" font-weight="500" text-anchor="middle" dominant-baseline="middle">让每一步都慢下来</text>
+<text x="1127" y="636" font-size="10" fill="#a6aab4" font-weight="400" text-anchor="middle" dominant-baseline="middle">01:35.80</text>
+<text x="1127" y="678" font-size="18" fill="#858a98" font-weight="500" text-anchor="middle" dominant-baseline="middle">在夜色里听见自己</text>
+<text x="1127" y="706" font-size="10" fill="#a6aab4" font-weight="400" text-anchor="middle" dominant-baseline="middle">01:42.50</text>
+<text x="1127" y="774" font-size="11" fill="#858a98" font-weight="400" text-anchor="middle" dominant-baseline="middle">点击歌词跳转 · 手动滚动后可回到当前行</text>
+<rect x="932" y="793" width="390" height="201" rx="0" fill="#f7f8fa" stroke="none" stroke-width="1" opacity="1"/>
+<rect x="960" y="806" width="334" height="4" rx="2" fill="#e4e5eb" stroke="none" stroke-width="1" opacity="1"/>
+<rect x="960" y="806" width="133" height="4" rx="2" fill="#ec649a" stroke="none" stroke-width="1" opacity="1"/>
+<circle cx="1093" cy="808" r="6" fill="#ec649a" stroke="none" stroke-width="1"/>
+<text x="960" y="826" font-size="11" fill="#858a98" font-weight="400" text-anchor="start" dominant-baseline="middle">1:31</text>
+<text x="1294" y="826" font-size="11" fill="#858a98" font-weight="400" text-anchor="end" dominant-baseline="middle">3:48</text>
+<g transform="translate(968 858) scale(1.0833333333333333)" color="#69717e" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h3c5 0 6 12 11 12h4m-3-3 3 3-3 3M3 18h3c2 0 4-3 6-6s3-6 5-6h4m-3-3 3 3-3 3"/></g>
+<g transform="translate(1038 858) scale(1.0833333333333333)" color="#69717e" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m19 5-12 7 12 7z" fill="currentColor" stroke="none"/><path d="M5 5v14"/></g>
+<g transform="translate(1190 858) scale(1.0833333333333333)" color="#69717e" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 5 12 7-12 7z" fill="currentColor" stroke="none"/><path d="M19 5v14"/></g>
+<g transform="translate(1260 858) scale(1.0833333333333333)" color="#69717e" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h15l-3-3m3 3-3 3M20 16H5l3-3m-3 3 3 3"/></g>
+<circle cx="1127" cy="871" r="30" fill="#ec649a" stroke="none" stroke-width="1"/>
+<g transform="translate(1113 857) scale(1.1666666666666667)" color="#ffffff" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14" stroke-width="3"/></g>
+<rect x="952" y="917" width="350" height="49" rx="14" fill="#ffffff" stroke="#e6e8ee" stroke-width="1" opacity="1"/>
+<g transform="translate(964 930) scale(0.9583333333333334)" color="#858a98" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h13M4 11h13M4 16h8M18 10v9a2.5 2.5 0 1 1-2.5-2.5H18l4-1V9z"/></g>
+<text x="999" y="941" font-size="13" fill="#242632" font-weight="650" text-anchor="start" dominant-baseline="middle">播放队列 · 12 首</text>
+<g transform="translate(1269 931) scale(0.875)" color="#858a98" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></g>
+<rect x="932" y="150" width="390" height="844" rx="0" fill="#242632" stroke="none" stroke-width="1" opacity="0.34"/>
+<rect x="932" y="514" width="390" height="480" rx="25" fill="#ffffff" stroke="none" stroke-width="1" opacity="1"/>
+<rect x="1106" y="525" width="42" height="4" rx="2" fill="#d7d9e0" stroke="none" stroke-width="1" opacity="1"/>
+<text x="953" y="557" font-size="22" fill="#242632" font-weight="720" text-anchor="start" dominant-baseline="middle">导入字幕 / 歌词</text>
+<g transform="translate(1274 545) scale(0.9583333333333334)" color="#858a98" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 6 12 12M18 6 6 18"/></g>
+<text x="953" y="587" font-size="12" fill="#858a98" font-weight="400" text-anchor="start" dominant-baseline="middle">导入到「城市晚风」· 不影响正在播放</text>
+<rect x="948" y="610" width="358" height="76" rx="15" fill="#ffffff" stroke="#e6e8ee" stroke-width="1" opacity="1"/>
+<rect x="960" y="623" width="50" height="50" rx="13" fill="#cc83a6" stroke="none" stroke-width="1" opacity="1"/>
+<g transform="translate(972 635) scale(1.0833333333333333)" color="#ffffff" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10v4M7 7v10M12 3v18M17 7v10M21 10v4"/></g>
+<text x="1024" y="635" font-size="16" fill="#242632" font-weight="700" text-anchor="start" dominant-baseline="middle">扫描导入</text>
+<text x="1024" y="660" font-size="11" fill="#858a98" font-weight="400" text-anchor="start" dominant-baseline="middle">智能识别当前音频，生成带时间轴的文本</text>
+<g transform="translate(1272 638) scale(0.8333333333333334)" color="#858a98" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></g>
+<rect x="948" y="696" width="358" height="76" rx="15" fill="#ffffff" stroke="#e6e8ee" stroke-width="1" opacity="1"/>
+<rect x="960" y="709" width="50" height="50" rx="13" fill="#7caa9c" stroke="none" stroke-width="1" opacity="1"/>
+<g transform="translate(972 721) scale(1.0833333333333333)" color="#ffffff" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c5 5 5 13 0 18m0-18c-5 5-5 13 0 18"/></g>
+<text x="1024" y="721" font-size="16" fill="#242632" font-weight="700" text-anchor="start" dominant-baseline="middle">联网导入</text>
+<text x="1024" y="746" font-size="11" fill="#858a98" font-weight="400" text-anchor="start" dominant-baseline="middle">输入歌名搜索，选择匹配的歌词</text>
+<g transform="translate(1272 724) scale(0.8333333333333334)" color="#858a98" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></g>
+<rect x="948" y="782" width="358" height="76" rx="15" fill="#ffffff" stroke="#e6e8ee" stroke-width="1" opacity="1"/>
+<rect x="960" y="795" width="50" height="50" rx="13" fill="#8798bc" stroke="none" stroke-width="1" opacity="1"/>
+<g transform="translate(972 807) scale(1.0833333333333333)" color="#ffffff" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5h7l2 3h9v12H3z"/></g>
+<text x="1024" y="807" font-size="16" fill="#242632" font-weight="700" text-anchor="start" dominant-baseline="middle">本地导入</text>
+<text x="1024" y="832" font-size="11" fill="#858a98" font-weight="400" text-anchor="start" dominant-baseline="middle">选择 LRC / SRT / VTT / TXT 文件</text>
+<g transform="translate(1272 810) scale(0.8333333333333334)" color="#858a98" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></g>
+<rect x="948" y="876" width="358" height="69" rx="12" fill="#f7f8fa" stroke="none" stroke-width="1" opacity="1"/>
+<g transform="translate(961 891) scale(0.8333333333333334)" color="#858a98" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><circle cx="12" cy="7" r=".8" fill="currentColor"/></g>
+<text x="992" y="895" font-size="12" fill="#858a98" font-weight="400" text-anchor="start" dominant-baseline="middle">三种方式均先预览，确认后保存。</text>
+<text x="992" y="920" font-size="11" fill="#858a98" font-weight="400" text-anchor="start" dominant-baseline="middle">已有歌词不会被直接覆盖。</text>
+<rect x="1077" y="982" width="100" height="4" rx="2" fill="#353844" stroke="none" stroke-width="1" opacity="1"/>
+</g>
+<text x="1127" y="1013" font-size="12" fill="#858a98" font-weight="650" text-anchor="middle" dominant-baseline="middle">播放器和歌词页共用同一个导入入口</text>
+<text x="48" y="1049" font-size="13" fill="#c6457b" font-weight="700" text-anchor="start" dominant-baseline="middle">04</text>
+<text x="80" y="1049" font-size="18" fill="#242632" font-weight="720" text-anchor="start" dominant-baseline="middle">扫描导入</text>
+<text x="438" y="1049" font-size="11" fill="#858a98" font-weight="400" text-anchor="end" dominant-baseline="middle">识别当前音频</text>
+<rect x="47" y="1072" width="392" height="846" rx="30" fill="#ffffff" stroke="#d4d9e2" stroke-width="1" opacity="1"/>
+<clipPath id="phone48-1073"><rect x="48" y="1073" width="390" height="844" rx="29"/></clipPath><g clip-path="url(#phone48-1073)">
+<rect x="48" y="1073" width="390" height="844" rx="0" fill="#f7f8fa" stroke="none" stroke-width="1" opacity="1"/>
+<text x="71" y="1093" font-size="12" fill="#242632" font-weight="700" text-anchor="start" dominant-baseline="middle">22:10</text>
+<text x="346" y="1093" font-size="11" fill="#242632" font-weight="650" text-anchor="start" dominant-baseline="middle">5G</text>
+<g transform="translate(367 1085) scale(0.5833333333333334)" color="#242632" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9a14 14 0 0 1 18 0M6 13a9 9 0 0 1 12 0m-9 4a4 4 0 0 1 6 0"/></g>
+<text x="386" y="1093" font-size="11" fill="#242632" font-weight="650" text-anchor="start" dominant-baseline="middle">82%</text>
+<rect x="412" y="1089" width="15" height="8" rx="2" fill="none" stroke="#242632" stroke-width="1" opacity="1"/>
+<rect x="414" y="1091" width="10" height="4" rx="1" fill="#242632" stroke="none" stroke-width="1" opacity="1"/>
+<g transform="translate(65 1128) scale(1.0416666666666667)" color="#242632" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m14 5-7 7 7 7"/></g>
+<text x="106" y="1138" font-size="22" fill="#242632" font-weight="720" text-anchor="start" dominant-baseline="middle">扫描导入</text>
+<text x="106" y="1164" font-size="11" fill="#858a98" font-weight="400" text-anchor="start" dominant-baseline="middle">智能识别当前音频中的人声 / 文本</text>
+<text x="415" y="1138" font-size="14" fill="#c6457b" font-weight="650" text-anchor="end" dominant-baseline="middle">取消</text>
+<rect x="64" y="1191" width="358" height="74" rx="14" fill="#ffffff" stroke="#e6e8ee" stroke-width="1" opacity="1"/>
+<rect x="75" y="1203" width="50" height="50" rx="10" fill="url(#art)" stroke="none" stroke-width="1" opacity="1"/>
+<g transform="translate(92.0 1220.0) scale(0.6666666666666666)" color="#ffffff" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13M9 18a3 3 0 1 1-3-3h3M20 16a3 3 0 1 1-3-3h3"/></g>
+<text x="139" y="1217" font-size="15" fill="#242632" font-weight="650" text-anchor="start" dominant-baseline="middle">城市晚风</text>
+<text x="139" y="1239" font-size="11" fill="#858a98" font-weight="400" text-anchor="start" dominant-baseline="middle">示例 UP 主 · 3:48</text>
+<rect x="64" y="1285" width="358" height="285" rx="17" fill="#ffffff" stroke="#e6e8ee" stroke-width="1" opacity="1"/>
+<circle cx="243" cy="1356" r="44" fill="#fff1f6" stroke="none" stroke-width="1"/>
+<g transform="translate(220 1333) scale(1.9166666666666667)" color="#c6457b" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10v4M7 7v10M12 3v18M17 7v10M21 10v4"/></g>
+<text x="243" y="1422" font-size="18" fill="#242632" font-weight="720" text-anchor="middle" dominant-baseline="middle">正在识别音频…</text>
+<text x="243" y="1450" font-size="12" fill="#858a98" font-weight="400" text-anchor="middle" dominant-baseline="middle">已处理 01:24 / 03:48</text>
+<rect x="86" y="1479" width="314" height="7" rx="3.5" fill="#f1e4eb" stroke="none" stroke-width="1" opacity="1"/>
+<rect x="86" y="1479" width="116" height="7" rx="3.5" fill="#ec649a" stroke="none" stroke-width="1" opacity="1"/>
+<text x="400" y="1503" font-size="12" fill="#c6457b" font-weight="650" text-anchor="end" dominant-baseline="middle">37%</text>
+<text x="243" y="1535" font-size="11" fill="#858a98" font-weight="400" text-anchor="middle" dominant-baseline="middle">正在生成可编辑的时间戳与字幕文本</text>
+<rect x="64" y="1588" width="358" height="122" rx="14" fill="#ffffff" stroke="#e6e8ee" stroke-width="1" opacity="1"/>
+<text x="77" y="1613" font-size="14" fill="#242632" font-weight="700" text-anchor="start" dominant-baseline="middle">扫描设置</text>
+<text x="77" y="1640" font-size="12" fill="#858a98" font-weight="400" text-anchor="start" dominant-baseline="middle">识别范围</text>
+<text x="408" y="1640" font-size="12" fill="#242632" font-weight="650" text-anchor="end" dominant-baseline="middle">当前整首音频</text>
+<text x="77" y="1669" font-size="12" fill="#858a98" font-weight="400" text-anchor="start" dominant-baseline="middle">识别语言</text>
+<text x="408" y="1669" font-size="12" fill="#242632" font-weight="650" text-anchor="end" dominant-baseline="middle">自动识别</text>
+<text x="243" y="1728" font-size="11" fill="#858a98" font-weight="400" text-anchor="middle" dominant-baseline="middle">示意进度 · 识别耗时及准确率取决于音频</text>
+<rect x="64" y="1801" width="358" height="48" rx="12" fill="#fce8f0" stroke="none" stroke-width="1" opacity="1"/>
+<text x="243.0" y="1825.0" font-size="13" fill="#c6457b" font-weight="650" text-anchor="middle" dominant-baseline="middle">停止扫描</text>
+<text x="243" y="1871" font-size="11" fill="#858a98" font-weight="400" text-anchor="middle" dominant-baseline="middle">完成后自动进入歌词预览，不直接保存</text>
+<rect x="193" y="1905" width="100" height="4" rx="2" fill="#353844" stroke="none" stroke-width="1" opacity="1"/>
+</g>
+<text x="243" y="1936" font-size="12" fill="#858a98" font-weight="650" text-anchor="middle" dominant-baseline="middle">识别文本和时间戳，支持停止，结果先预览</text>
+<text x="490" y="1049" font-size="13" fill="#c6457b" font-weight="700" text-anchor="start" dominant-baseline="middle">05</text>
+<text x="522" y="1049" font-size="18" fill="#242632" font-weight="720" text-anchor="start" dominant-baseline="middle">联网导入</text>
+<text x="880" y="1049" font-size="11" fill="#858a98" font-weight="400" text-anchor="end" dominant-baseline="middle">歌名 / 歌手搜索</text>
+<rect x="489" y="1072" width="392" height="846" rx="30" fill="#ffffff" stroke="#d4d9e2" stroke-width="1" opacity="1"/>
+<clipPath id="phone490-1073"><rect x="490" y="1073" width="390" height="844" rx="29"/></clipPath><g clip-path="url(#phone490-1073)">
+<rect x="490" y="1073" width="390" height="844" rx="0" fill="#f7f8fa" stroke="none" stroke-width="1" opacity="1"/>
+<text x="513" y="1093" font-size="12" fill="#242632" font-weight="700" text-anchor="start" dominant-baseline="middle">22:10</text>
+<text x="788" y="1093" font-size="11" fill="#242632" font-weight="650" text-anchor="start" dominant-baseline="middle">5G</text>
+<g transform="translate(809 1085) scale(0.5833333333333334)" color="#242632" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9a14 14 0 0 1 18 0M6 13a9 9 0 0 1 12 0m-9 4a4 4 0 0 1 6 0"/></g>
+<text x="828" y="1093" font-size="11" fill="#242632" font-weight="650" text-anchor="start" dominant-baseline="middle">82%</text>
+<rect x="854" y="1089" width="15" height="8" rx="2" fill="none" stroke="#242632" stroke-width="1" opacity="1"/>
+<rect x="856" y="1091" width="10" height="4" rx="1" fill="#242632" stroke="none" stroke-width="1" opacity="1"/>
+<g transform="translate(507 1128) scale(1.0416666666666667)" color="#242632" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m14 5-7 7 7 7"/></g>
+<text x="548" y="1138" font-size="22" fill="#242632" font-weight="720" text-anchor="start" dominant-baseline="middle">联网导入</text>
+<text x="548" y="1164" font-size="11" fill="#858a98" font-weight="400" text-anchor="start" dominant-baseline="middle">输入歌曲名称并选择匹配歌词</text>
+<text x="506" y="1192" font-size="12" fill="#858a98" font-weight="650" text-anchor="start" dominant-baseline="middle">歌曲名称</text>
+<rect x="506" y="1207" width="358" height="49" rx="12" fill="#ffffff" stroke="#ec649a" stroke-width="1.2" opacity="1"/>
+<g transform="translate(519 1221) scale(0.8333333333333334)" color="#858a98" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="10" r="6"/><path d="m15 15 5 5"/></g>
+<text x="549" y="1232" font-size="14" fill="#242632" font-weight="500" text-anchor="start" dominant-baseline="middle">城市晚风</text>
+<text x="506" y="1272" font-size="12" fill="#858a98" font-weight="650" text-anchor="start" dominant-baseline="middle">歌手（选填）</text>
+<rect x="506" y="1287" width="358" height="49" rx="12" fill="#ffffff" stroke="#e6e8ee" stroke-width="1.2" opacity="1"/>
+<text x="519" y="1312" font-size="14" fill="#242632" font-weight="500" text-anchor="start" dominant-baseline="middle">示例歌手</text>
+<rect x="506" y="1351" width="358" height="43" rx="12" fill="#ec649a" stroke="none" stroke-width="1" opacity="1"/>
+<g transform="translate(517 1363.5) scale(0.75)" color="#ffffff" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="10" r="6"/><path d="m15 15 5 5"/></g>
+<text x="541" y="1372.5" font-size="12" fill="#ffffff" font-weight="650" text-anchor="start" dominant-baseline="middle">搜索歌词</text>
+<text x="510" y="1423" font-size="15" fill="#242632" font-weight="700" text-anchor="start" dominant-baseline="middle">搜索结果 · 3 条</text>
+<text x="860" y="1423" font-size="11" fill="#858a98" font-weight="400" text-anchor="end" dominant-baseline="middle">仅示例数据</text>
+<rect x="506" y="1446" width="358" height="79" rx="14" fill="#fff1f6" stroke="#edc4d6" stroke-width="1" opacity="1"/>
+<g transform="translate(518 1462) scale(1.1666666666666667)" color="#c6457b" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8m-8 4h8m-8 4h5"/></g>
+<text x="559" y="1466" font-size="14" fill="#242632" font-weight="650" text-anchor="start" dominant-baseline="middle">城市晚风</text>
+<text x="559" y="1489" font-size="11" fill="#858a98" font-weight="400" text-anchor="start" dominant-baseline="middle">示例歌手 · 3:48</text>
+<text x="559" y="1509" font-size="10" fill="#c6457b" font-weight="400" text-anchor="start" dominant-baseline="middle">带时间轴 · LRC</text>
+<circle cx="835" cy="1485" r="10" fill="#ffffff" stroke="#ec649a" stroke-width="1.5"/>
+<circle cx="835" cy="1485" r="5" fill="#ec649a" stroke="none" stroke-width="1"/>
+<rect x="506" y="1534" width="358" height="79" rx="14" fill="#ffffff" stroke="#e6e8ee" stroke-width="1" opacity="1"/>
+<g transform="translate(518 1550) scale(1.1666666666666667)" color="#858a98" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8m-8 4h8m-8 4h5"/></g>
+<text x="559" y="1554" font-size="14" fill="#242632" font-weight="650" text-anchor="start" dominant-baseline="middle">城市晚风（现场版）</text>
+<text x="559" y="1577" font-size="11" fill="#858a98" font-weight="400" text-anchor="start" dominant-baseline="middle">示例歌手 · 4:16</text>
+<text x="559" y="1597" font-size="10" fill="#858a98" font-weight="400" text-anchor="start" dominant-baseline="middle">带时间轴 · LRC</text>
+<circle cx="835" cy="1573" r="10" fill="#ffffff" stroke="#c8cdd6" stroke-width="1.5"/>
+<rect x="506" y="1622" width="358" height="79" rx="14" fill="#ffffff" stroke="#e6e8ee" stroke-width="1" opacity="1"/>
+<g transform="translate(518 1638) scale(1.1666666666666667)" color="#858a98" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8m-8 4h8m-8 4h5"/></g>
+<text x="559" y="1642" font-size="14" fill="#242632" font-weight="650" text-anchor="start" dominant-baseline="middle">城市晚风</text>
+<text x="559" y="1665" font-size="11" fill="#858a98" font-weight="400" text-anchor="start" dominant-baseline="middle">其他演唱版本 · 3:52</text>
+<text x="559" y="1685" font-size="10" fill="#858a98" font-weight="400" text-anchor="start" dominant-baseline="middle">纯文本 · TXT</text>
+<circle cx="835" cy="1661" r="10" fill="#ffffff" stroke="#c8cdd6" stroke-width="1.5"/>
+<text x="510" y="1725" font-size="11" fill="#858a98" font-weight="400" text-anchor="start" dominant-baseline="middle">选择与当前音频版本、时长最接近的结果</text>
+<rect x="506" y="1812" width="358" height="48" rx="12" fill="#ec649a" stroke="none" stroke-width="1" opacity="1"/>
+<text x="685.0" y="1836.0" font-size="13" fill="#ffffff" font-weight="650" text-anchor="middle" dominant-baseline="middle">预览选中歌词</text>
+<text x="685" y="1881" font-size="11" fill="#858a98" font-weight="400" text-anchor="middle" dominant-baseline="middle">可用结果取决于实际接入的歌词来源</text>
+<rect x="635" y="1905" width="100" height="4" rx="2" fill="#353844" stroke="none" stroke-width="1" opacity="1"/>
+</g>
+<text x="685" y="1936" font-size="12" fill="#858a98" font-weight="650" text-anchor="middle" dominant-baseline="middle">选择匹配版本，先预览再导入</text>
+<text x="932" y="1049" font-size="13" fill="#c6457b" font-weight="700" text-anchor="start" dominant-baseline="middle">06</text>
+<text x="964" y="1049" font-size="18" fill="#242632" font-weight="720" text-anchor="start" dominant-baseline="middle">本地导入</text>
+<text x="1322" y="1049" font-size="11" fill="#858a98" font-weight="400" text-anchor="end" dominant-baseline="middle">系统文件选择</text>
+<rect x="931" y="1072" width="392" height="846" rx="30" fill="#ffffff" stroke="#d4d9e2" stroke-width="1" opacity="1"/>
+<clipPath id="phone932-1073"><rect x="932" y="1073" width="390" height="844" rx="29"/></clipPath><g clip-path="url(#phone932-1073)">
+<rect x="932" y="1073" width="390" height="844" rx="0" fill="#f7f8fa" stroke="none" stroke-width="1" opacity="1"/>
+<text x="955" y="1093" font-size="12" fill="#242632" font-weight="700" text-anchor="start" dominant-baseline="middle">22:10</text>
+<text x="1230" y="1093" font-size="11" fill="#242632" font-weight="650" text-anchor="start" dominant-baseline="middle">5G</text>
+<g transform="translate(1251 1085) scale(0.5833333333333334)" color="#242632" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9a14 14 0 0 1 18 0M6 13a9 9 0 0 1 12 0m-9 4a4 4 0 0 1 6 0"/></g>
+<text x="1270" y="1093" font-size="11" fill="#242632" font-weight="650" text-anchor="start" dominant-baseline="middle">82%</text>
+<rect x="1296" y="1089" width="15" height="8" rx="2" fill="none" stroke="#242632" stroke-width="1" opacity="1"/>
+<rect x="1298" y="1091" width="10" height="4" rx="1" fill="#242632" stroke="none" stroke-width="1" opacity="1"/>
+<g transform="translate(949 1128) scale(1.0416666666666667)" color="#242632" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m14 5-7 7 7 7"/></g>
+<text x="990" y="1138" font-size="22" fill="#242632" font-weight="720" text-anchor="start" dominant-baseline="middle">本地导入</text>
+<text x="990" y="1164" font-size="11" fill="#858a98" font-weight="400" text-anchor="start" dominant-baseline="middle">选择已有的字幕 / 歌词文件</text>
+<rect x="948" y="1191" width="358" height="74" rx="14" fill="#ffffff" stroke="#e6e8ee" stroke-width="1" opacity="1"/>
+<rect x="959" y="1203" width="50" height="50" rx="10" fill="url(#art)" stroke="none" stroke-width="1" opacity="1"/>
+<g transform="translate(976.0 1220.0) scale(0.6666666666666666)" color="#ffffff" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13M9 18a3 3 0 1 1-3-3h3M20 16a3 3 0 1 1-3-3h3"/></g>
+<text x="1023" y="1217" font-size="15" fill="#242632" font-weight="650" text-anchor="start" dominant-baseline="middle">城市晚风</text>
+<text x="1023" y="1239" font-size="11" fill="#858a98" font-weight="400" text-anchor="start" dominant-baseline="middle">保存目标 · 当前音频</text>
+<rect x="948" y="1284" width="358" height="86" rx="14" fill="#ffffff" stroke="#e6e8ee" stroke-width="1" opacity="1"/>
+<text x="961" y="1306" font-size="14" fill="#242632" font-weight="700" text-anchor="start" dominant-baseline="middle">支持的文件格式</text>
+<rect x="961" y="1327" width="74" height="28" rx="8" fill="#fce8f0" stroke="none" stroke-width="1" opacity="1"/>
+<text x="998" y="1341" font-size="12" fill="#c6457b" font-weight="650" text-anchor="middle" dominant-baseline="middle">LRC</text>
+<rect x="1044" y="1327" width="74" height="28" rx="8" fill="#fce8f0" stroke="none" stroke-width="1" opacity="1"/>
+<text x="1081" y="1341" font-size="12" fill="#c6457b" font-weight="650" text-anchor="middle" dominant-baseline="middle">SRT</text>
+<rect x="1127" y="1327" width="74" height="28" rx="8" fill="#fce8f0" stroke="none" stroke-width="1" opacity="1"/>
+<text x="1164" y="1341" font-size="12" fill="#c6457b" font-weight="650" text-anchor="middle" dominant-baseline="middle">VTT</text>
+<rect x="1210" y="1327" width="74" height="28" rx="8" fill="#fce8f0" stroke="none" stroke-width="1" opacity="1"/>
+<text x="1247" y="1341" font-size="12" fill="#c6457b" font-weight="650" text-anchor="middle" dominant-baseline="middle">TXT</text>
+<text x="950" y="1395" font-size="12" fill="#858a98" font-weight="650" text-anchor="start" dominant-baseline="middle">系统文件选择器示意</text>
+<rect x="948" y="1416" width="358" height="325" rx="17" fill="#ffffff" stroke="#e6e8ee" stroke-width="1" opacity="1"/>
+<g transform="translate(961 1432) scale(1.0)" color="#858a98" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5h7l2 3h9v12H3z"/></g>
+<text x="996" y="1444" font-size="15" fill="#242632" font-weight="650" text-anchor="start" dominant-baseline="middle">下载 / 歌词</text>
+<g transform="translate(1267 1432) scale(0.9583333333333334)" color="#858a98" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="10" r="6"/><path d="m15 15 5 5"/></g>
+<rect x="961" y="1465" width="332" height="1" rx="0" fill="#e6e8ee" stroke="none" stroke-width="1" opacity="1"/>
+<rect x="957" y="1477" width="340" height="66" rx="10" fill="#fff1f6" stroke="none" stroke-width="1" opacity="1"/>
+<g transform="translate(968 1496) scale(1.0416666666666667)" color="#c6457b" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h10l4 4v14H5zM15 3v5h4M8 12h8m-8 4h8"/></g>
+<text x="1004" y="1498" font-size="13" fill="#242632" font-weight="650" text-anchor="start" dominant-baseline="middle">城市晚风.lrc</text>
+<text x="1004" y="1520" font-size="11" fill="#858a98" font-weight="400" text-anchor="start" dominant-baseline="middle">带时间轴 · 2.4 KB</text>
+<circle cx="1274" cy="1509" r="12" fill="#ec649a" stroke="none" stroke-width="1"/>
+<g transform="translate(1266 1501) scale(0.6666666666666666)" color="#ffffff" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4 4 10-10"/></g>
+<rect x="957" y="1552" width="340" height="66" rx="10" fill="#ffffff" stroke="none" stroke-width="1" opacity="1"/>
+<g transform="translate(968 1571) scale(1.0416666666666667)" color="#858a98" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h10l4 4v14H5zM15 3v5h4M8 12h8m-8 4h8"/></g>
+<text x="1004" y="1573" font-size="13" fill="#242632" font-weight="650" text-anchor="start" dominant-baseline="middle">城市晚风.srt</text>
+<text x="1004" y="1595" font-size="11" fill="#858a98" font-weight="400" text-anchor="start" dominant-baseline="middle">字幕 · 4.1 KB</text>
+<rect x="957" y="1627" width="340" height="66" rx="10" fill="#ffffff" stroke="none" stroke-width="1" opacity="1"/>
+<g transform="translate(968 1646) scale(1.0416666666666667)" color="#858a98" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h10l4 4v14H5zM15 3v5h4M8 12h8m-8 4h8"/></g>
+<text x="1004" y="1648" font-size="13" fill="#242632" font-weight="650" text-anchor="start" dominant-baseline="middle">晚风记录.txt</text>
+<text x="1004" y="1670" font-size="11" fill="#858a98" font-weight="400" text-anchor="start" dominant-baseline="middle">纯文本 · 1.2 KB</text>
+<text x="952" y="1767" font-size="11" fill="#858a98" font-weight="400" text-anchor="start" dominant-baseline="middle">TXT 无时间戳时以普通文本显示，可手动打点</text>
+<rect x="948" y="1812" width="358" height="48" rx="12" fill="#ec649a" stroke="none" stroke-width="1" opacity="1"/>
+<text x="1127.0" y="1836.0" font-size="13" fill="#ffffff" font-weight="650" text-anchor="middle" dominant-baseline="middle">打开并预览</text>
+<text x="1127" y="1881" font-size="11" fill="#858a98" font-weight="400" text-anchor="middle" dominant-baseline="middle">仅通过系统选择文件，不扫整台手机</text>
+<rect x="1077" y="1905" width="100" height="4" rx="2" fill="#353844" stroke="none" stroke-width="1" opacity="1"/>
+</g>
+<text x="1127" y="1936" font-size="12" fill="#858a98" font-weight="650" text-anchor="middle" dominant-baseline="middle">带时间轴文件自动解析，纯文本可编辑</text>
+<text x="48" y="1972" font-size="13" fill="#c6457b" font-weight="700" text-anchor="start" dominant-baseline="middle">07</text>
+<text x="80" y="1972" font-size="18" fill="#242632" font-weight="720" text-anchor="start" dominant-baseline="middle">歌词预览</text>
+<text x="438" y="1972" font-size="11" fill="#858a98" font-weight="400" text-anchor="end" dominant-baseline="middle">三种方式统一确认</text>
+<rect x="47" y="1995" width="392" height="846" rx="30" fill="#ffffff" stroke="#d4d9e2" stroke-width="1" opacity="1"/>
+<clipPath id="phone48-1996"><rect x="48" y="1996" width="390" height="844" rx="29"/></clipPath><g clip-path="url(#phone48-1996)">
+<rect x="48" y="1996" width="390" height="844" rx="0" fill="#f7f8fa" stroke="none" stroke-width="1" opacity="1"/>
+<text x="71" y="2016" font-size="12" fill="#242632" font-weight="700" text-anchor="start" dominant-baseline="middle">22:10</text>
+<text x="346" y="2016" font-size="11" fill="#242632" font-weight="650" text-anchor="start" dominant-baseline="middle">5G</text>
+<g transform="translate(367 2008) scale(0.5833333333333334)" color="#242632" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9a14 14 0 0 1 18 0M6 13a9 9 0 0 1 12 0m-9 4a4 4 0 0 1 6 0"/></g>
+<text x="386" y="2016" font-size="11" fill="#242632" font-weight="650" text-anchor="start" dominant-baseline="middle">82%</text>
+<rect x="412" y="2012" width="15" height="8" rx="2" fill="none" stroke="#242632" stroke-width="1" opacity="1"/>
+<rect x="414" y="2014" width="10" height="4" rx="1" fill="#242632" stroke="none" stroke-width="1" opacity="1"/>
+<g transform="translate(65 2051) scale(1.0416666666666667)" color="#242632" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m14 5-7 7 7 7"/></g>
+<text x="106" y="2061" font-size="22" fill="#242632" font-weight="720" text-anchor="start" dominant-baseline="middle">歌词预览</text>
+<text x="106" y="2087" font-size="11" fill="#858a98" font-weight="400" text-anchor="start" dominant-baseline="middle">扫描 / 联网 / 本地共用确认步骤</text>
+<text x="415" y="2061" font-size="14" fill="#c6457b" font-weight="650" text-anchor="end" dominant-baseline="middle">取消</text>
+<rect x="64" y="2114" width="358" height="74" rx="14" fill="#ffffff" stroke="#e6e8ee" stroke-width="1" opacity="1"/>
+<rect x="75" y="2126" width="50" height="50" rx="10" fill="url(#art)" stroke="none" stroke-width="1" opacity="1"/>
+<g transform="translate(92.0 2143.0) scale(0.6666666666666666)" color="#ffffff" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13M9 18a3 3 0 1 1-3-3h3M20 16a3 3 0 1 1-3-3h3"/></g>
+<text x="139" y="2140" font-size="15" fill="#242632" font-weight="650" text-anchor="start" dominant-baseline="middle">城市晚风</text>
+<text x="139" y="2162" font-size="11" fill="#858a98" font-weight="400" text-anchor="start" dominant-baseline="middle">导入目标 · 当前音频</text>
+<rect x="64" y="2204" width="358" height="64" rx="13" fill="#fff1f6" stroke="none" stroke-width="1" opacity="1"/>
+<g transform="translate(76 2220) scale(0.9583333333333334)" color="#c6457b" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4 4 10-10"/></g>
+<text x="110" y="2224" font-size="14" fill="#242632" font-weight="650" text-anchor="start" dominant-baseline="middle">已解析 24 行 · 含时间戳</text>
+<text x="110" y="2246" font-size="11" fill="#858a98" font-weight="400" text-anchor="start" dominant-baseline="middle">示例：本地 LRC · 先检查文字和时间轴</text>
+<text x="68" y="2296" font-size="15" fill="#242632" font-weight="700" text-anchor="start" dominant-baseline="middle">部分歌词预览</text>
+<text x="415" y="2296" font-size="11" fill="#c6457b" font-weight="650" text-anchor="end" dominant-baseline="middle">点击可编辑</text>
+<rect x="64" y="2318" width="358" height="334" rx="16" fill="#ffffff" stroke="#e6e8ee" stroke-width="1" opacity="1"/>
+<text x="77" y="2344" font-size="11" fill="#858a98" font-weight="650" text-anchor="start" dominant-baseline="middle">01:16.40</text>
+<text x="164" y="2344" font-size="14" fill="#242632" font-weight="600" text-anchor="start" dominant-baseline="middle">路灯轻轻亮起来</text>
+<g transform="translate(385 2334) scale(0.7916666666666666)" color="#858a98" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m4 15 11-11 5 5-11 11H4zM13 6l5 5"/></g>
+<rect x="76" y="2372" width="332" height="1" rx="0" fill="#e6e8ee" stroke="none" stroke-width="1" opacity="1"/>
+<text x="77" y="2405" font-size="11" fill="#858a98" font-weight="650" text-anchor="start" dominant-baseline="middle">01:22.20</text>
+<text x="164" y="2405" font-size="14" fill="#242632" font-weight="600" text-anchor="start" dominant-baseline="middle">风绕过安静的街</text>
+<g transform="translate(385 2395) scale(0.7916666666666666)" color="#858a98" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m4 15 11-11 5 5-11 11H4zM13 6l5 5"/></g>
+<rect x="76" y="2433" width="332" height="1" rx="0" fill="#e6e8ee" stroke="none" stroke-width="1" opacity="1"/>
+<text x="77" y="2466" font-size="11" fill="#858a98" font-weight="650" text-anchor="start" dominant-baseline="middle">01:29.00</text>
+<text x="164" y="2466" font-size="14" fill="#242632" font-weight="600" text-anchor="start" dominant-baseline="middle">把今天交给晚风</text>
+<g transform="translate(385 2456) scale(0.7916666666666666)" color="#858a98" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m4 15 11-11 5 5-11 11H4zM13 6l5 5"/></g>
+<rect x="76" y="2494" width="332" height="1" rx="0" fill="#e6e8ee" stroke="none" stroke-width="1" opacity="1"/>
+<text x="77" y="2527" font-size="11" fill="#858a98" font-weight="650" text-anchor="start" dominant-baseline="middle">01:35.80</text>
+<text x="164" y="2527" font-size="14" fill="#242632" font-weight="600" text-anchor="start" dominant-baseline="middle">让每一步都慢下来</text>
+<g transform="translate(385 2517) scale(0.7916666666666666)" color="#858a98" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m4 15 11-11 5 5-11 11H4zM13 6l5 5"/></g>
+<rect x="76" y="2555" width="332" height="1" rx="0" fill="#e6e8ee" stroke="none" stroke-width="1" opacity="1"/>
+<text x="77" y="2588" font-size="11" fill="#858a98" font-weight="650" text-anchor="start" dominant-baseline="middle">01:42.50</text>
+<text x="164" y="2588" font-size="14" fill="#242632" font-weight="600" text-anchor="start" dominant-baseline="middle">在夜色里听见自己</text>
+<g transform="translate(385 2578) scale(0.7916666666666666)" color="#858a98" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m4 15 11-11 5 5-11 11H4zM13 6l5 5"/></g>
+<text x="243" y="2634" font-size="11" fill="#858a98" font-weight="400" text-anchor="middle" dominant-baseline="middle">… 其余歌词可向下滑动查看</text>
+<rect x="64" y="2668" width="358" height="50" rx="12" fill="#fff8ee" stroke="none" stroke-width="1" opacity="1"/>
+<g transform="translate(76 2682) scale(0.8333333333333334)" color="#b3874b" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><circle cx="12" cy="7" r=".8" fill="currentColor"/></g>
+<text x="106" y="2684" font-size="12" fill="#97723e" font-weight="400" text-anchor="start" dominant-baseline="middle">若已有歌词，确认时询问是否替换。</text>
+<text x="106" y="2701" font-size="10" fill="#97723e" font-weight="400" text-anchor="start" dominant-baseline="middle">取消不改变原歌词。</text>
+<rect x="64" y="2735" width="110" height="48" rx="12" fill="#fce8f0" stroke="none" stroke-width="1" opacity="1"/>
+<text x="119.0" y="2759.0" font-size="13" fill="#c6457b" font-weight="650" text-anchor="middle" dominant-baseline="middle">继续编辑</text>
+<rect x="184" y="2735" width="238" height="48" rx="12" fill="#ec649a" stroke="none" stroke-width="1" opacity="1"/>
+<text x="303.0" y="2759.0" font-size="13" fill="#ffffff" font-weight="650" text-anchor="middle" dominant-baseline="middle">确认导入</text>
+<text x="243" y="2804" font-size="11" fill="#858a98" font-weight="400" text-anchor="middle" dominant-baseline="middle">保存到本地，返回歌词页继续播放</text>
+<rect x="193" y="2828" width="100" height="4" rx="2" fill="#353844" stroke="none" stroke-width="1" opacity="1"/>
+</g>
+<text x="243" y="2859" font-size="12" fill="#858a98" font-weight="650" text-anchor="middle" dominant-baseline="middle">确认才保存；已存在歌词时询问替换</text>
+<text x="490" y="1972" font-size="13" fill="#c6457b" font-weight="700" text-anchor="start" dominant-baseline="middle">08</text>
+<text x="522" y="1972" font-size="18" fill="#242632" font-weight="720" text-anchor="start" dominant-baseline="middle">整体时间调整</text>
+<text x="880" y="1972" font-size="11" fill="#858a98" font-weight="400" text-anchor="end" dominant-baseline="middle">提前 / 延后</text>
+<rect x="489" y="1995" width="392" height="846" rx="30" fill="#ffffff" stroke="#d4d9e2" stroke-width="1" opacity="1"/>
+<clipPath id="phone490-1996"><rect x="490" y="1996" width="390" height="844" rx="29"/></clipPath><g clip-path="url(#phone490-1996)">
+<rect x="490" y="1996" width="390" height="844" rx="0" fill="#f7f8fa" stroke="none" stroke-width="1" opacity="1"/>
+<text x="513" y="2016" font-size="12" fill="#242632" font-weight="700" text-anchor="start" dominant-baseline="middle">22:10</text>
+<text x="788" y="2016" font-size="11" fill="#242632" font-weight="650" text-anchor="start" dominant-baseline="middle">5G</text>
+<g transform="translate(809 2008) scale(0.5833333333333334)" color="#242632" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9a14 14 0 0 1 18 0M6 13a9 9 0 0 1 12 0m-9 4a4 4 0 0 1 6 0"/></g>
+<text x="828" y="2016" font-size="11" fill="#242632" font-weight="650" text-anchor="start" dominant-baseline="middle">82%</text>
+<rect x="854" y="2012" width="15" height="8" rx="2" fill="none" stroke="#242632" stroke-width="1" opacity="1"/>
+<rect x="856" y="2014" width="10" height="4" rx="1" fill="#242632" stroke="none" stroke-width="1" opacity="1"/>
+<g transform="translate(507 2047) scale(1.125)" color="#242632" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 9 7 7 7-7"/></g>
+<text x="685" y="2054" font-size="17" fill="#242632" font-weight="700" text-anchor="middle" dominant-baseline="middle">歌词</text>
+<text x="685" y="2077" font-size="11" fill="#858a98" font-weight="400" text-anchor="middle" dominant-baseline="middle">城市晚风 · 示例音频</text>
+<rect x="796" y="2041" width="68" height="40" rx="12" fill="#fce8f0" stroke="none" stroke-width="1" opacity="1"/>
+<g transform="translate(804 2051) scale(0.75)" color="#c6457b" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-4-4 4 4 4-4M4 15v6h16v-6"/></g>
+<text x="827" y="2061" font-size="12" fill="#c6457b" font-weight="650" text-anchor="start" dominant-baseline="middle">导入</text>
+<rect x="600" y="2102" width="170" height="35" rx="12" fill="#ffffff" stroke="#e6e8ee" stroke-width="1" opacity="1"/>
+<rect x="602" y="2104" width="83" height="31" rx="10" fill="#fce8f0" stroke="none" stroke-width="1" opacity="1"/>
+<g transform="translate(616 2110) scale(0.75)" color="#c6457b" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8m-8 4h8m-8 4h5"/></g>
+<text x="640" y="2120" font-size="12" fill="#c6457b" font-weight="650" text-anchor="start" dominant-baseline="middle">歌词</text>
+<g transform="translate(700 2110) scale(0.75)" color="#858a98" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13M9 18a3 3 0 1 1-3-3h3M20 16a3 3 0 1 1-3-3h3"/></g>
+<text x="724" y="2120" font-size="12" fill="#858a98" font-weight="650" text-anchor="start" dominant-baseline="middle">播放</text>
+<rect x="506" y="2150" width="358" height="49" rx="14" fill="#ffffff" stroke="#e6e8ee" stroke-width="1" opacity="1"/>
+<rect x="513" y="2156" width="107" height="37" rx="12" fill="#fce8f0" stroke="none" stroke-width="1" opacity="1"/>
+<g transform="translate(524 2165.5) scale(0.75)" color="#c6457b" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></g>
+<text x="548" y="2174.5" font-size="12" fill="#c6457b" font-weight="650" text-anchor="start" dominant-baseline="middle">时间调整</text>
+<rect x="628" y="2156" width="91" height="37" rx="12" fill="#fce8f0" stroke="none" stroke-width="1" opacity="1"/>
+<g transform="translate(639 2165.5) scale(0.75)" color="#c6457b" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m4 15 11-11 5 5-11 11H4zM13 6l5 5"/></g>
+<text x="663" y="2174.5" font-size="12" fill="#c6457b" font-weight="650" text-anchor="start" dominant-baseline="middle">编辑歌词</text>
+<text x="850" y="2175" font-size="11" fill="#858a98" font-weight="650" text-anchor="end" dominant-baseline="middle">已导入</text>
+<text x="685" y="2244" font-size="18" fill="#858a98" font-weight="500" text-anchor="middle" dominant-baseline="middle">路灯轻轻亮起来</text>
+<text x="685" y="2272" font-size="10" fill="#a6aab4" font-weight="400" text-anchor="middle" dominant-baseline="middle">01:16.40</text>
+<text x="685" y="2314" font-size="18" fill="#858a98" font-weight="500" text-anchor="middle" dominant-baseline="middle">风绕过安静的街</text>
+<text x="685" y="2342" font-size="10" fill="#a6aab4" font-weight="400" text-anchor="middle" dominant-baseline="middle">01:22.20</text>
+<rect x="507" y="2363" width="356" height="66" rx="16" fill="#fff1f6" stroke="none" stroke-width="1" opacity="1"/>
+<rect x="513" y="2377" width="3" height="38" rx="1.5" fill="#ec649a" stroke="none" stroke-width="1" opacity="1"/>
+<g transform="translate(526 2387) scale(0.75)" color="#c6457b" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10v4M7 7v10M12 3v18M17 7v10M21 10v4"/></g>
+<text x="685" y="2384" font-size="22" fill="#c6457b" font-weight="720" text-anchor="middle" dominant-baseline="middle">把今天交给晚风</text>
+<text x="685" y="2412" font-size="10" fill="#c6457b" font-weight="650" text-anchor="middle" dominant-baseline="middle">01:29.00</text>
+<text x="685" y="2454" font-size="18" fill="#858a98" font-weight="500" text-anchor="middle" dominant-baseline="middle">让每一步都慢下来</text>
+<text x="685" y="2482" font-size="10" fill="#a6aab4" font-weight="400" text-anchor="middle" dominant-baseline="middle">01:35.80</text>
+<text x="685" y="2524" font-size="18" fill="#858a98" font-weight="500" text-anchor="middle" dominant-baseline="middle">在夜色里听见自己</text>
+<text x="685" y="2552" font-size="10" fill="#a6aab4" font-weight="400" text-anchor="middle" dominant-baseline="middle">01:42.50</text>
+<text x="685" y="2620" font-size="11" fill="#858a98" font-weight="400" text-anchor="middle" dominant-baseline="middle">点击歌词跳转 · 手动滚动后可回到当前行</text>
+<rect x="490" y="2639" width="390" height="201" rx="0" fill="#f7f8fa" stroke="none" stroke-width="1" opacity="1"/>
+<rect x="518" y="2652" width="334" height="4" rx="2" fill="#e4e5eb" stroke="none" stroke-width="1" opacity="1"/>
+<rect x="518" y="2652" width="133" height="4" rx="2" fill="#ec649a" stroke="none" stroke-width="1" opacity="1"/>
+<circle cx="651" cy="2654" r="6" fill="#ec649a" stroke="none" stroke-width="1"/>
+<text x="518" y="2672" font-size="11" fill="#858a98" font-weight="400" text-anchor="start" dominant-baseline="middle">1:31</text>
+<text x="852" y="2672" font-size="11" fill="#858a98" font-weight="400" text-anchor="end" dominant-baseline="middle">3:48</text>
+<g transform="translate(526 2704) scale(1.0833333333333333)" color="#69717e" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h3c5 0 6 12 11 12h4m-3-3 3 3-3 3M3 18h3c2 0 4-3 6-6s3-6 5-6h4m-3-3 3 3-3 3"/></g>
+<g transform="translate(596 2704) scale(1.0833333333333333)" color="#69717e" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m19 5-12 7 12 7z" fill="currentColor" stroke="none"/><path d="M5 5v14"/></g>
+<g transform="translate(748 2704) scale(1.0833333333333333)" color="#69717e" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 5 12 7-12 7z" fill="currentColor" stroke="none"/><path d="M19 5v14"/></g>
+<g transform="translate(818 2704) scale(1.0833333333333333)" color="#69717e" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h15l-3-3m3 3-3 3M20 16H5l3-3m-3 3 3 3"/></g>
+<circle cx="685" cy="2717" r="30" fill="#ec649a" stroke="none" stroke-width="1"/>
+<g transform="translate(671 2703) scale(1.1666666666666667)" color="#ffffff" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14" stroke-width="3"/></g>
+<rect x="510" y="2763" width="350" height="49" rx="14" fill="#ffffff" stroke="#e6e8ee" stroke-width="1" opacity="1"/>
+<g transform="translate(522 2776) scale(0.9583333333333334)" color="#858a98" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h13M4 11h13M4 16h8M18 10v9a2.5 2.5 0 1 1-2.5-2.5H18l4-1V9z"/></g>
+<text x="557" y="2787" font-size="13" fill="#242632" font-weight="650" text-anchor="start" dominant-baseline="middle">播放队列 · 12 首</text>
+<g transform="translate(827 2777) scale(0.875)" color="#858a98" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></g>
+<rect x="490" y="1996" width="390" height="844" rx="0" fill="#242632" stroke="none" stroke-width="1" opacity="0.34"/>
+<rect x="490" y="2328" width="390" height="512" rx="25" fill="#ffffff" stroke="none" stroke-width="1" opacity="1"/>
+<rect x="664" y="2339" width="42" height="4" rx="2" fill="#d7d9e0" stroke="none" stroke-width="1" opacity="1"/>
+<text x="511" y="2371" font-size="22" fill="#242632" font-weight="720" text-anchor="start" dominant-baseline="middle">调整歌词时间轴</text>
+<g transform="translate(832 2359) scale(0.9583333333333334)" color="#858a98" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 6 12 12M18 6 6 18"/></g>
+<text x="511" y="2402" font-size="12" fill="#858a98" font-weight="400" text-anchor="start" dominant-baseline="middle">整体调整 · 所有带时间戳的歌词同步移动</text>
+<rect x="506" y="2426" width="358" height="93" rx="17" fill="#fff1f6" stroke="none" stroke-width="1" opacity="1"/>
+<text x="685" y="2445" font-size="12" fill="#858a98" font-weight="650" text-anchor="middle" dominant-baseline="middle">当前偏移</text>
+<text x="685" y="2481" font-size="35" fill="#c6457b" font-weight="750" text-anchor="middle" dominant-baseline="middle">+0.50 s</text>
+<text x="685" y="2505" font-size="11" fill="#858a98" font-weight="400" text-anchor="middle" dominant-baseline="middle">歌词比原时间晚 0.50 秒显示</text>
+<rect x="506" y="2533" width="173" height="47" rx="12" fill="#fce8f0" stroke="none" stroke-width="1" opacity="1"/>
+<g transform="translate(517 2547.5) scale(0.75)" color="#c6457b" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/></g>
+<text x="541" y="2556.5" font-size="12" fill="#c6457b" font-weight="650" text-anchor="start" dominant-baseline="middle">提前 0.5s</text>
+<rect x="691" y="2533" width="173" height="47" rx="12" fill="#fce8f0" stroke="none" stroke-width="1" opacity="1"/>
+<g transform="translate(702 2547.5) scale(0.75)" color="#c6457b" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></g>
+<text x="726" y="2556.5" font-size="12" fill="#c6457b" font-weight="650" text-anchor="start" dominant-baseline="middle">延后 0.5s</text>
+<rect x="506" y="2590" width="173" height="40" rx="12" fill="#fce8f0" stroke="none" stroke-width="1" opacity="1"/>
+<g transform="translate(517 2601.0) scale(0.75)" color="#c6457b" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/></g>
+<text x="541" y="2610.0" font-size="12" fill="#c6457b" font-weight="650" text-anchor="start" dominant-baseline="middle">提前 0.1s</text>
+<rect x="691" y="2590" width="173" height="40" rx="12" fill="#fce8f0" stroke="none" stroke-width="1" opacity="1"/>
+<g transform="translate(702 2601.0) scale(0.75)" color="#c6457b" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></g>
+<text x="726" y="2610.0" font-size="12" fill="#c6457b" font-weight="650" text-anchor="start" dominant-baseline="middle">延后 0.1s</text>
+<rect x="506" y="2643" width="358" height="57" rx="13" fill="#f7f8fa" stroke="none" stroke-width="1" opacity="1"/>
+<g transform="translate(516 2665) scale(0.8333333333333334)" color="#c6457b" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10v4M7 7v10M12 3v18M17 7v10M21 10v4"/></g>
+<text x="548" y="2663" font-size="13" fill="#242632" font-weight="650" text-anchor="start" dominant-baseline="middle">实时预览 · 把今天交给晚风</text>
+<text x="548" y="2683" font-size="11" fill="#858a98" font-weight="400" text-anchor="start" dominant-baseline="middle">播放位置 1:31 · 调整后 01:29.50</text>
+<rect x="506" y="2714" width="94" height="46" rx="12" fill="#fce8f0" stroke="none" stroke-width="1" opacity="1"/>
+<g transform="translate(517 2728.0) scale(0.75)" color="#c6457b" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11a8 8 0 1 1 2 6m-2-6V5m0 6h6"/></g>
+<text x="541" y="2737.0" font-size="12" fill="#c6457b" font-weight="650" text-anchor="start" dominant-baseline="middle">重置</text>
+<rect x="608" y="2714" width="94" height="46" rx="12" fill="#fce8f0" stroke="none" stroke-width="1" opacity="1"/>
+<text x="655.0" y="2737.0" font-size="13" fill="#c6457b" font-weight="650" text-anchor="middle" dominant-baseline="middle">取消</text>
+<rect x="710" y="2714" width="154" height="46" rx="12" fill="#ec649a" stroke="none" stroke-width="1" opacity="1"/>
+<text x="787.0" y="2737.0" font-size="13" fill="#ffffff" font-weight="650" text-anchor="middle" dominant-baseline="middle">保存调整</text>
+<text x="685" y="2787" font-size="11" fill="#858a98" font-weight="400" text-anchor="middle" dominant-baseline="middle">仅改变歌词显示时间，不改变音频播放进度</text>
+<rect x="635" y="2828" width="100" height="4" rx="2" fill="#353844" stroke="none" stroke-width="1" opacity="1"/>
+</g>
+<text x="685" y="2859" font-size="12" fill="#858a98" font-weight="650" text-anchor="middle" dominant-baseline="middle">全局偏移实时预听，重置或取消不覆盖原值</text>
+<text x="932" y="1972" font-size="13" fill="#c6457b" font-weight="700" text-anchor="start" dominant-baseline="middle">09</text>
+<text x="964" y="1972" font-size="18" fill="#242632" font-weight="720" text-anchor="start" dominant-baseline="middle">逐行编辑</text>
+<text x="1322" y="1972" font-size="11" fill="#858a98" font-weight="400" text-anchor="end" dominant-baseline="middle">文字 / 时间戳</text>
+<rect x="931" y="1995" width="392" height="846" rx="30" fill="#ffffff" stroke="#d4d9e2" stroke-width="1" opacity="1"/>
+<clipPath id="phone932-1996"><rect x="932" y="1996" width="390" height="844" rx="29"/></clipPath><g clip-path="url(#phone932-1996)">
+<rect x="932" y="1996" width="390" height="844" rx="0" fill="#f7f8fa" stroke="none" stroke-width="1" opacity="1"/>
+<text x="955" y="2016" font-size="12" fill="#242632" font-weight="700" text-anchor="start" dominant-baseline="middle">22:10</text>
+<text x="1230" y="2016" font-size="11" fill="#242632" font-weight="650" text-anchor="start" dominant-baseline="middle">5G</text>
+<g transform="translate(1251 2008) scale(0.5833333333333334)" color="#242632" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9a14 14 0 0 1 18 0M6 13a9 9 0 0 1 12 0m-9 4a4 4 0 0 1 6 0"/></g>
+<text x="1270" y="2016" font-size="11" fill="#242632" font-weight="650" text-anchor="start" dominant-baseline="middle">82%</text>
+<rect x="1296" y="2012" width="15" height="8" rx="2" fill="none" stroke="#242632" stroke-width="1" opacity="1"/>
+<rect x="1298" y="2014" width="10" height="4" rx="1" fill="#242632" stroke="none" stroke-width="1" opacity="1"/>
+<g transform="translate(949 2051) scale(1.0416666666666667)" color="#242632" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m14 5-7 7 7 7"/></g>
+<text x="990" y="2061" font-size="22" fill="#242632" font-weight="720" text-anchor="start" dominant-baseline="middle">编辑歌词</text>
+<text x="990" y="2087" font-size="11" fill="#858a98" font-weight="400" text-anchor="start" dominant-baseline="middle">修改歌词文字或单行时间戳</text>
+<text x="1299" y="2061" font-size="14" fill="#c6457b" font-weight="650" text-anchor="end" dominant-baseline="middle">保存</text>
+<rect x="948" y="2112" width="358" height="57" rx="13" fill="#ffffff" stroke="#e6e8ee" stroke-width="1" opacity="1"/>
+<g transform="translate(960 2128) scale(0.9166666666666666)" color="#c6457b" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13M9 18a3 3 0 1 1-3-3h3M20 16a3 3 0 1 1-3-3h3"/></g>
+<text x="994" y="2131" font-size="14" fill="#242632" font-weight="650" text-anchor="start" dominant-baseline="middle">城市晚风</text>
+<text x="994" y="2151" font-size="11" fill="#858a98" font-weight="400" text-anchor="start" dominant-baseline="middle">24 行 · 已修改 1 行</text>
+<text x="1292" y="2141" font-size="12" fill="#c6457b" font-weight="650" text-anchor="end" dominant-baseline="middle">取消编辑</text>
+<rect x="948" y="2184" width="358" height="54" rx="11" fill="#ffffff" stroke="#e6e8ee" stroke-width="1" opacity="1"/>
+<text x="961" y="2211" font-size="11" fill="#858a98" font-weight="650" text-anchor="start" dominant-baseline="middle">01:16.40</text>
+<text x="1048" y="2211" font-size="13" fill="#242632" font-weight="400" text-anchor="start" dominant-baseline="middle">路灯轻轻亮起来</text>
+<g transform="translate(1269 2201) scale(0.8333333333333334)" color="#858a98" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m4 15 11-11 5 5-11 11H4zM13 6l5 5"/></g>
+<rect x="948" y="2246" width="358" height="54" rx="11" fill="#ffffff" stroke="#e6e8ee" stroke-width="1" opacity="1"/>
+<text x="961" y="2273" font-size="11" fill="#858a98" font-weight="650" text-anchor="start" dominant-baseline="middle">01:22.20</text>
+<text x="1048" y="2273" font-size="13" fill="#242632" font-weight="400" text-anchor="start" dominant-baseline="middle">风绕过安静的街</text>
+<g transform="translate(1269 2263) scale(0.8333333333333334)" color="#858a98" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m4 15 11-11 5 5-11 11H4zM13 6l5 5"/></g>
+<rect x="948" y="2310" width="358" height="291" rx="17" fill="#fff1f6" stroke="#eccfdd" stroke-width="1" opacity="1"/>
+<text x="961" y="2334" font-size="14" fill="#c6457b" font-weight="700" text-anchor="start" dominant-baseline="middle">正在编辑 · 第 15 行</text>
+<g transform="translate(1269 2323) scale(0.875)" color="#b84e66" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3m3 0-1 14H7L6 7m4 3v7m4-7v7"/></g>
+<text x="961" y="2356" font-size="12" fill="#858a98" font-weight="650" text-anchor="start" dominant-baseline="middle">开始时间（分:秒.百分秒）</text>
+<rect x="961" y="2371" width="214" height="49" rx="12" fill="#ffffff" stroke="#ec649a" stroke-width="1.2" opacity="1"/>
+<text x="974" y="2396" font-size="14" fill="#242632" font-weight="500" text-anchor="start" dominant-baseline="middle">01:29.40</text>
+<rect x="1185" y="2371" width="108" height="49" rx="12" fill="#fce8f0" stroke="none" stroke-width="1" opacity="1"/>
+<text x="1239.0" y="2395.5" font-size="13" fill="#c6457b" font-weight="650" text-anchor="middle" dominant-baseline="middle">取当前时间</text>
+<rect x="961" y="2432" width="159" height="36" rx="12" fill="#fce8f0" stroke="none" stroke-width="1" opacity="1"/>
+<g transform="translate(972 2441.0) scale(0.75)" color="#c6457b" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/></g>
+<text x="996" y="2450.0" font-size="12" fill="#c6457b" font-weight="650" text-anchor="start" dominant-baseline="middle">提前 0.1s</text>
+<rect x="1133" y="2432" width="159" height="36" rx="12" fill="#fce8f0" stroke="none" stroke-width="1" opacity="1"/>
+<g transform="translate(1144 2441.0) scale(0.75)" color="#c6457b" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></g>
+<text x="1168" y="2450.0" font-size="12" fill="#c6457b" font-weight="650" text-anchor="start" dominant-baseline="middle">延后 0.1s</text>
+<text x="961" y="2490" font-size="12" fill="#858a98" font-weight="650" text-anchor="start" dominant-baseline="middle">歌词 / 字幕文字</text>
+<rect x="961" y="2506" width="332" height="54" rx="10" fill="#ffffff" stroke="#ec649a" stroke-width="1" opacity="1"/>
+<text x="973" y="2533" font-size="15" fill="#242632" font-weight="650" text-anchor="start" dominant-baseline="middle">把今天交给晚风</text>
+<rect x="1094" y="2522" width="1.5" height="21" rx="0" fill="#ec649a" stroke="none" stroke-width="1" opacity="1"/>
+<text x="961" y="2577" font-size="10" fill="#858a98" font-weight="400" text-anchor="start" dominant-baseline="middle">结束时间按下一行 / 字幕原有结束时间处理</text>
+<rect x="948" y="2615" width="358" height="52" rx="11" fill="#ffffff" stroke="#e6e8ee" stroke-width="1" opacity="1"/>
+<text x="961" y="2641" font-size="11" fill="#858a98" font-weight="650" text-anchor="start" dominant-baseline="middle">01:35.80</text>
+<text x="1048" y="2641" font-size="13" fill="#242632" font-weight="400" text-anchor="start" dominant-baseline="middle">让每一步都慢下来</text>
+<g transform="translate(1269 2631) scale(0.8333333333333334)" color="#858a98" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m4 15 11-11 5 5-11 11H4zM13 6l5 5"/></g>
+<rect x="948" y="2680" width="358" height="39" rx="12" fill="#fce8f0" stroke="none" stroke-width="1" opacity="1"/>
+<g transform="translate(959 2690.5) scale(0.75)" color="#c6457b" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></g>
+<text x="983" y="2699.5" font-size="12" fill="#c6457b" font-weight="650" text-anchor="start" dominant-baseline="middle">在选中行后新增一行</text>
+<rect x="948" y="2734" width="358" height="73" rx="14" fill="#fff1f6" stroke="#f0d7e3" stroke-width="1" opacity="1"/>
+<rect x="959" y="2747" width="44" height="44" rx="9" fill="url(#art)" stroke="none" stroke-width="1" opacity="1"/>
+<g transform="translate(973.96 2761.96) scale(0.5866666666666667)" color="#ffffff" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13M9 18a3 3 0 1 1-3-3h3M20 16a3 3 0 1 1-3-3h3"/></g>
+<text x="1015" y="2755" font-size="12" fill="#242632" font-weight="650" text-anchor="start" dominant-baseline="middle">边听边校准</text>
+<text x="1015" y="2777" font-size="11" fill="#858a98" font-weight="400" text-anchor="start" dominant-baseline="middle">1:31 / 3:48</text>
+<circle cx="1272" cy="2770" r="19" fill="#ec649a" stroke="none" stroke-width="1"/>
+<g transform="translate(1262 2760) scale(0.8333333333333334)" color="#ffffff" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14" stroke-width="3"/></g>
+<rect x="1077" y="2828" width="100" height="4" rx="2" fill="#353844" stroke="none" stroke-width="1" opacity="1"/>
+</g>
+<text x="1127" y="2859" font-size="12" fill="#858a98" font-weight="650" text-anchor="middle" dominant-baseline="middle">修改单行、按当前播放时间打点、增删行</text>
+<rect x="48" y="2888" width="390" height="174" rx="17" fill="#ffffff" stroke="#e6e8ee" stroke-width="1" opacity="1"/>
+<rect x="490" y="2888" width="390" height="174" rx="17" fill="#ffffff" stroke="#e6e8ee" stroke-width="1" opacity="1"/>
+<rect x="932" y="2888" width="390" height="174" rx="17" fill="#ffffff" stroke="#e6e8ee" stroke-width="1" opacity="1"/>
+<text x="65" y="2910" font-size="15" fill="#242632" font-weight="720" text-anchor="start" dominant-baseline="middle">页面与播放控制</text>
+<text x="65" y="2937" font-size="12" fill="#858a98" font-weight="400" text-anchor="start" dominant-baseline="middle">右滑进入歌词，左滑回播放器，也可点页签。</text>
+<text x="65" y="2962" font-size="12" fill="#858a98" font-weight="400" text-anchor="start" dominant-baseline="middle">歌词页无内容时显示「导入字幕 / 歌词」入口。</text>
+<text x="65" y="2987" font-size="12" fill="#858a98" font-weight="400" text-anchor="start" dominant-baseline="middle">播放时同步高亮，手动滚动可回到当前行。</text>
+<text x="65" y="3012" font-size="12" fill="#858a98" font-weight="400" text-anchor="start" dominant-baseline="middle">两页共用播放控制、进度和当前播放队列。</text>
+<text x="65" y="3037" font-size="12" fill="#858a98" font-weight="400" text-anchor="start" dominant-baseline="middle">上一首 / 下一首自动切换对应音频的歌词。</text>
+<text x="507" y="2910" font-size="15" fill="#242632" font-weight="720" text-anchor="start" dominant-baseline="middle">导入与存储规则</text>
+<text x="507" y="2937" font-size="12" fill="#858a98" font-weight="400" text-anchor="start" dominant-baseline="middle">三种来源统一预览，确认后才保存或替换。</text>
+<text x="507" y="2962" font-size="12" fill="#858a98" font-weight="400" text-anchor="start" dominant-baseline="middle">歌词按音频标识（BVID + CID）单独保存在本地。</text>
+<text x="507" y="2987" font-size="12" fill="#858a98" font-weight="400" text-anchor="start" dominant-baseline="middle">扫描的是当前音频，不采集麦克风。</text>
+<text x="507" y="3012" font-size="12" fill="#858a98" font-weight="400" text-anchor="start" dominant-baseline="middle">识别服务与联网歌词来源尚未选定。</text>
+<text x="507" y="3037" font-size="12" fill="#858a98" font-weight="400" text-anchor="start" dominant-baseline="middle">远程识别时需明确告知音频上传并征得同意。</text>
+<text x="949" y="2910" font-size="15" fill="#242632" font-weight="720" text-anchor="start" dominant-baseline="middle">时间轴与编辑规则</text>
+<text x="949" y="2937" font-size="12" fill="#858a98" font-weight="400" text-anchor="start" dominant-baseline="middle">负偏移 = 提前显示；正偏移 = 延后显示。</text>
+<text x="949" y="2962" font-size="12" fill="#858a98" font-weight="400" text-anchor="start" dominant-baseline="middle">整首偏移不移动音频进度，可重置为 0。</text>
+<text x="949" y="2987" font-size="12" fill="#858a98" font-weight="400" text-anchor="start" dominant-baseline="middle">单行时间戳可编辑，按时间顺序同步显示。</text>
+<text x="949" y="3012" font-size="12" fill="#858a98" font-weight="400" text-anchor="start" dominant-baseline="middle">无时间戳的 TXT 可手动打点后启用同步。</text>
+<text x="949" y="3037" font-size="12" fill="#858a98" font-weight="400" text-anchor="start" dominant-baseline="middle">编辑时保留原稿，取消不保存，确认才生效。</text>
+<text x="48" y="3086" font-size="11" fill="#858a98" font-weight="400" text-anchor="start" dominant-baseline="middle">SVG 矢量设计稿 · 示例歌词为原创演示文本 · 暂不涉及音频上传或联网接口的实际实现</text>
+<text x="1322" y="3086" font-size="11" fill="#858a98" font-weight="400" text-anchor="end" dominant-baseline="middle">仅供交互确认 · 尚未实现</text>
+</svg>

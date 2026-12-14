@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Bili听 · 手机交互预览</title><link rel="stylesheet" href="/style.css"></head>
+<body>
+  <aside class="guide"><div class="brand">Bili<span>听</span></div><h1>收藏里的声音，<br>随时听。</h1><p>Android 界面与交互预览</p><div class="guide-note">无需安卓虚拟机<br>无需安装 Android SDK<br>在浏览器里直接操作</div><div class="disclaimer">当前使用示例账号与收藏。播放的是本地生成的 12 秒测试音，不连接真实 B 站账号。</div></aside>
+  <main class="phone" aria-label="手机界面预览">
+    <div class="status"><span id="clock">18:30</span><div class="camera"></div><span>▰ 100%</span></div>
+    <header><div class="wordmark">Bili听 <span>PREVIEW</span></div><button id="account" class="avatar" aria-label="账号">登录</button></header>
+    <div class="preview-banner"><span class="dot"></span><span>示例数据 / 测试音频</span><button id="show-notification" class="shade-entry">↓ 通知栏预览</button></div>
+    <section id="heading"></section>
+    <div id="content" class="content"></div>
+    <div id="bulk" class="bulk" hidden></div>
+    <section class="player" aria-label="音频播放器">
+      <button id="now-cover" class="mini-cover rose" aria-label="查看当前播放">♪</button>
+      <button id="now-info" class="now-info"><strong id="now-title">让喜欢的声音响起来</strong><span id="now-owner">从收藏中添加音频</span></button>
+      <button id="previous" class="icon" aria-label="上一首">‹</button><button id="play" class="play" aria-label="播放">▶</button><button id="next" class="icon" aria-label="下一首">›</button>
+      <div class="progress-row"><span id="elapsed">0:00</span><input id="seek" aria-label="播放进度" type="range" min="0" max="12" value="0" step="0.1"><span id="duration">0:12</span></div>
+      <div class="modes"><button id="shuffle" aria-pressed="false">随机</button><span>本地测试音 · 12 秒</span><button id="repeat">循环：关闭</button></div>
+    </section>
+    <nav><button id="tab-favorites" class="active"><span>♡</span>收藏</button><button id="tab-queue"><span>≡</span>播放列表 <small id="queue-count">0</small></button></nav>
+    <div class="gesture"></div>
+    <div id="toast" role="status" class="toast" hidden></div>
+    <section id="notification-shade" class="notification-shade" role="dialog" aria-label="系统通知栏模拟" hidden>
+      <div class="shade-top"><strong>通知中心</strong><button id="close-notification" aria-label="关闭通知栏">↑ 收起</button></div>
+      <p>系统媒体卡片交互模拟 · 实际外观由 Android 决定</p>
+      <div class="shade-toggles"><span>网络</span><span>蓝牙</span><span>声音</span><span>亮度</span></div>
+      <div class="shade-label">媒体播放</div>
+      <div id="shade-media"></div>
+    </section>
+    <dialog id="login-dialog"><div class="login-art">♪</div><h2>开始你的随身听</h2><p>预览模式使用示例账号，<br>不会读取或登录你的 B 站账号。</p><button id="demo-login" class="primary">使用示例账号体验</button><button id="cancel-login" class="text-button">暂时跳过</button></dialog>
+    <dialog id="group-dialog" aria-label="分组管理"></dialog>
+  </main>
+  <audio id="audio" preload="metadata"></audio><script type="module" src="/app.js"></script>
+</body></html>

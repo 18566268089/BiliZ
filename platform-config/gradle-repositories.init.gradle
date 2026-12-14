@@ -1,0 +1,37 @@
+// Project-local initialization applies to the app AND Flutter's included build.
+// Metadata and JARs must resolve from the same HTTPS mirror.
+import org.gradle.api.artifacts.repositories.MavenArtifactRepository
+
+def useMirror = System.getenv('BILIVIDEO_REPOSITORIES') == 'aliyun'
+def mirrors = [
+    'repo.maven.apache.org': 'https://maven.aliyun.com/repository/central',
+    'repo1.maven.org': 'https://maven.aliyun.com/repository/central',
+    'dl.google.com': 'https://maven.aliyun.com/repository/google',
+    'maven.google.com': 'https://maven.aliyun.com/repository/google',
+    'plugins.gradle.org': 'https://maven.aliyun.com/repository/gradle-plugin',
+]
+def route = { repository ->
+    if (useMirror && repository instanceof MavenArtifactRepository) {
+        def target = mirrors[repository.url?.host]
+        if (target) { repository.setUrl(target) }
+    }
+}
+def watch = { repositories -> repositories.all { repository -> route(repository) } }
+
+gradle.beforeSettings { settings ->
+    watch(settings.pluginManagement.repositories)
+    watch(settings.dependencyResolutionManagement.repositories)
+    settings.pluginManagement.repositories {
+        maven {
+            name = 'BiliOfficialMavenCentral'
+            url = 'https://repo.maven.apache.org/maven2'
+        }
+        google()
+        gradlePluginPortal()
+    }
+}
+
+gradle.beforeProject { project ->
+    watch(project.repositories)
+    watch(project.buildscript.repositories)
+}

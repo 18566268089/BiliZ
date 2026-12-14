@@ -1,0 +1,452 @@
+<?xml version="1.0" encoding="UTF-8"?><svg xmlns="http://www.w3.org/2000/svg" width="1370" height="2145" viewBox="0 0 1370 2145" role="img" aria-labelledby="title desc" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif">
+<title id="title">Bili听 Android 设计稿 05：列表、网格和通知栏播放器</title><desc id="desc">播放分组及音频内容的列表和两列网格布局，另展示 Android 系统媒体通知卡片的播放和暂停状态。</desc><defs>
+<linearGradient id="indigo" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8396c3"/><stop offset="1" stop-color="#40527d"/></linearGradient>
+<linearGradient id="rose" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c989a4"/><stop offset="1" stop-color="#82456b"/></linearGradient>
+<linearGradient id="teal" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9ac4b2"/><stop offset="1" stop-color="#438273"/></linearGradient>
+<linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e0b68f"/><stop offset="1" stop-color="#ab785e"/></linearGradient>
+<linearGradient id="neutral" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b5b9c3"/><stop offset="1" stop-color="#848a99"/></linearGradient>
+</defs>
+<rect x="0" y="0" width="1370" height="2145" rx="0" fill="#edf0f4" stroke="none" stroke-width="1" opacity="1"/>
+<rect x="0" y="0" width="1370" height="6" rx="0" fill="#ec649a" stroke="none" stroke-width="1" opacity="1"/>
+<text x="48" y="45" font-size="22" fill="#242632" font-weight="720" text-anchor="start" dominant-baseline="middle">Bili听 / Android 设计稿 05</text>
+<text x="48" y="83" font-size="27" fill="#242632" font-weight="750" text-anchor="start" dominant-baseline="middle">网格 / 列表布局  ·  通知栏迷你播放器</text>
+<text x="1322" y="45" font-size="13" fill="#858a98" font-weight="650" text-anchor="end" dominant-baseline="middle">延续 V4 · 示例数据 · 待确认</text>
+<text x="48" y="126" font-size="13" fill="#c6457b" font-weight="700" text-anchor="start" dominant-baseline="middle">01</text>
+<text x="79" y="126" font-size="18" fill="#242632" font-weight="720" text-anchor="start" dominant-baseline="middle">分组列表</text>
+<text x="438" y="126" font-size="11" fill="#858a98" font-weight="400" text-anchor="end" dominant-baseline="middle">默认布局</text>
+<text x="490" y="126" font-size="13" fill="#c6457b" font-weight="700" text-anchor="start" dominant-baseline="middle">02</text>
+<text x="521" y="126" font-size="18" fill="#242632" font-weight="720" text-anchor="start" dominant-baseline="middle">分组网格</text>
+<text x="880" y="126" font-size="11" fill="#858a98" font-weight="400" text-anchor="end" dominant-baseline="middle">两列卡片 · 右上切换</text>
+<text x="932" y="126" font-size="13" fill="#c6457b" font-weight="700" text-anchor="start" dominant-baseline="middle">05</text>
+<text x="963" y="126" font-size="18" fill="#242632" font-weight="720" text-anchor="start" dominant-baseline="middle">通知栏 · 播放中</text>
+<text x="1322" y="126" font-size="11" fill="#858a98" font-weight="400" text-anchor="end" dominant-baseline="middle">系统媒体卡片 · 展开示意</text>
+<rect x="47" y="150" width="392" height="846" rx="30" fill="#ffffff" stroke="#d4d9e2" stroke-width="1" opacity="1"/>
+<clipPath id="phone48-151"><rect x="48" y="151" width="390" height="844" rx="29"/></clipPath><g clip-path="url(#phone48-151)">
+<rect x="48" y="151" width="390" height="844" rx="0" fill="#f7f8fa" stroke="none" stroke-width="1" opacity="1"/>
+<text x="71" y="171" font-size="12" fill="#242632" font-weight="700" text-anchor="start" dominant-baseline="middle">21:30</text>
+<text x="346" y="171" font-size="11" fill="#242632" font-weight="650" text-anchor="start" dominant-baseline="middle">5G</text>
+<g transform="translate(367 163) scale(0.5833333333333334)" color="#242632" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9a14 14 0 0 1 18 0M6 13a9 9 0 0 1 12 0m-9 4a4 4 0 0 1 6 0"/></g>
+<text x="386" y="171" font-size="11" fill="#242632" font-weight="650" text-anchor="start" dominant-baseline="middle">82%</text>
+<rect x="412" y="167" width="15" height="8" rx="2" fill="none" stroke="#242632" stroke-width="1" opacity="1"/>
+<rect x="414" y="169" width="10" height="4" rx="1" fill="#242632" stroke="none" stroke-width="1" opacity="1"/>
+<text x="68" y="216" font-size="23" fill="#242632" font-weight="720" text-anchor="start" dominant-baseline="middle">播放列表</text>
+<text x="68" y="242" font-size="11" fill="#858a98" font-weight="400" text-anchor="start" dominant-baseline="middle">12 首音频 · 3 个自建分组</text>
+<rect x="343" y="204" width="78" height="36" rx="10" fill="#ffffff" stroke="#e6e8ee" stroke-width="1" opacity="1"/>
+<rect x="345" y="206" width="37" height="32" rx="8" fill="#fce8f0" stroke="none" stroke-width="1" opacity="1"/>
+<g transform="translate(354 211) scale(0.9166666666666666)" color="#c6457b" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h12M9 12h12M9 18h12"/><circle cx="4.5" cy="6" r="1" fill="currentColor"/><circle cx="4.5" cy="12" r="1" fill="currentColor"/><circle cx="4.5" cy="18" r="1" fill="currentColor"/></g>
+<g transform="translate(390 211) scale(0.9166666666666666)" color="#858a98" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.2"/><rect x="14" y="3" width="7" height="7" rx="1.2"/><rect x="3" y="14" width="7" height="7" rx="1.2"/><rect x="14" y="14" width="7" height="7" rx="1.2"/></g>
+<rect x="64" y="268" width="358" height="72" rx="14" fill="#ffffff" stroke="#e6e8ee" stroke-width="1" opacity="1"/>
+<rect x="76" y="281" width="46" height="46" rx="12" fill="url(#indigo)" stroke="none" stroke-width="1" opacity="1"/>
+<g transform="translate(88.42 293.42) scale(0.8816666666666667)" color="#ffffff" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h13M4 11h13M4 16h8M18 10v9a2.5 2.5 0 1 1-2.5-2.5H18l4-1V9z"/></g>
+<text x="134" y="294" font-size="16" fill="#242632" font-weight="650" text-anchor="start" dominant-baseline="middle">全部音频</text>
+<text x="134" y="317" font-size="11" fill="#858a98" font-weight="400" text-anchor="start" dominant-baseline="middle">12 首音频 · 汇总所有分组</text>
+<g transform="translate(387 293) scale(0.8333333333333334)" color="#858a98" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></g>
+<rect x="64" y="350" width="358" height="72" rx="14" fill="#ffffff" stroke="#e6e8ee" stroke-width="1" opacity="1"/>
+<rect x="76" y="363" width="46" height="46" rx="12" fill="url(#neutral)" stroke="none" stroke-width="1" opacity="1"/>
+<g transform="translate(88.42 375.42) scale(0.8816666666666667)" color="#ffffff" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5h7l2 3h9v12H3z"/></g>
+<text x="134" y="376" font-size="16" fill="#242632" font-weight="650" text-anchor="start" dominant-baseline="middle">未分组</text>
+<text x="134" y="399" font-size="11" fill="#858a98" font-weight="400" text-anchor="start" dominant-baseline="middle">3 首音频 · 新增音频默认放入</text>
+<g transform="translate(387 375) scale(0.8333333333333334)" color="#858a98" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></g>
+<text x="68" y="451" font-size="16" fill="#242632" font-weight="700" text-anchor="start" dominant-baseline="middle">我的分组</text>
+<rect x="309" y="433" width="113" height="36" rx="12" fill="#fce8f0" stroke="none" stroke-width="1" opacity="1"/>
+<g transform="translate(319 442) scale(0.75)" color="#c6457b" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></g>
+<text x="343" y="451" font-size="12" fill="#c6457b" font-weight="650" text-anchor="start" dominant-baseline="middle">新建分组</text>
+<rect x="64" y="480" width="358" height="72" rx="14" fill="#ffffff" stroke="#e6e8ee" stroke-width="1" opacity="1"/>
+<rect x="76" y="493" width="46" height="46" rx="12" fill="url(#rose)" stroke="none" stroke-width="1" opacity="1"/>
+<g transform="translate(88.42 505.42) scale(0.8816666666666667)" color="#ffffff" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5h7l2 3h9v12H3z"/></g>
+<text x="134" y="506" font-size="16" fill="#242632" font-weight="650" text-anchor="start" dominant-baseline="middle">阿卡贝拉</text>
+<text x="134" y="529" font-size="11" fill="#858a98" font-weight="400" text-anchor="start" dominant-baseline="middle">4 首音频</text>
+<g transform="translate(387 505) scale(0.8333333333333334)" color="#858a98" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></g>
+<rect x="64" y="562" width="358" height="72" rx="14" fill="#ffffff" stroke="#e6e8ee" stroke-width="1" opacity="1"/>
+<rect x="76" y="575" width="46" height="46" rx="12" fill="url(#teal)" stroke="none" stroke-width="1" opacity="1"/>
+<g transform="translate(88.42 587.42) scale(0.8816666666666667)" color="#ffffff" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5h7l2 3h9v12H3z"/></g>
+<text x="134" y="588" font-size="16" fill="#242632" font-weight="650" text-anchor="start" dominant-baseline="middle">纯音乐</text>
+<text x="134" y="611" font-size="11" fill="#858a98" font-weight="400" text-anchor="start" dominant-baseline="middle">3 首音频</text>
+<g transform="translate(387 587) scale(0.8333333333333334)" color="#858a98" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></g>
+<rect x="64" y="644" width="358" height="72" rx="14" fill="#ffffff" stroke="#e6e8ee" stroke-width="1" opacity="1"/>
+<rect x="76" y="657" width="46" height="46" rx="12" fill="url(#gold)" stroke="none" stroke-width="1" opacity="1"/>
+<g transform="translate(88.42 669.42) scale(0.8816666666666667)" color="#ffffff" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5h7l2 3h9v12H3z"/></g>
+<text x="134" y="670" font-size="16" fill="#242632" font-weight="650" text-anchor="start" dominant-baseline="middle">访谈与播客</text>
+<text x="134" y="693" font-size="11" fill="#858a98" font-weight="400" text-anchor="start" dominant-baseline="middle">2 首音频</text>
+<g transform="translate(387 669) scale(0.8333333333333334)" color="#858a98" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></g>
+<text x="243" y="754" font-size="11" fill="#858a98" font-weight="400" text-anchor="middle" dominant-baseline="middle">点击分组查看其中的音频</text>
+<rect x="60" y="832" width="366" height="69" rx="17" fill="#fff1f6" stroke="#f0d7e3" stroke-width="1" opacity="1"/>
+<rect x="70" y="844" width="44" height="44" rx="12" fill="url(#indigo)" stroke="none" stroke-width="1" opacity="1"/>
+<g transform="translate(81.88 855.88) scale(0.8433333333333334)" color="#ffffff" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13M9 18a3 3 0 1 1-3-3h3M20 16a3 3 0 1 1-3-3h3"/></g>
+<text x="124" y="856" font-size="12" fill="#242632" font-weight="700" text-anchor="start" dominant-baseline="middle">超高难度阿卡贝拉</text>
+<text x="124" y="876" font-size="10" fill="#a17a90" font-weight="400" text-anchor="start" dominant-baseline="middle">瓶云君</text>
+<circle cx="355" cy="866" r="17" fill="#ec649a" stroke="none" stroke-width="1"/>
+<g transform="translate(345 856) scale(0.8333333333333334)" color="#ffffff" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14" stroke-width="3"/></g>
+<g transform="translate(393 856) scale(0.8333333333333334)" color="#555963" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 5 12 7-12 7z" fill="currentColor" stroke="none"/><path d="M19 5v14"/></g>
+<rect x="77" y="897" width="332" height="2.5" rx="1.2" fill="#f4dce6" stroke="none" stroke-width="1" opacity="1"/>
+<rect x="77" y="897" width="128" height="2.5" rx="1.2" fill="#ec649a" stroke="none" stroke-width="1" opacity="1"/>
+<rect x="48" y="912" width="390" height="83" rx="0" fill="#ffffff" stroke="none" stroke-width="1" opacity="1"/>
+<rect x="48" y="912" width="390" height="1" rx="0" fill="#e6e8ee" stroke="none" stroke-width="1" opacity="1"/>
+<g transform="translate(133 923) scale(1.0)" color="#858a98" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4h12v16l-6-4-6 4z"/></g>
+<text x="145" y="963" font-size="11" fill="#858a98" font-weight="400" text-anchor="middle" dominant-baseline="middle">B站收藏</text>
+<rect x="316" y="920" width="50" height="30" rx="11" fill="#fce8f0" stroke="none" stroke-width="1" opacity="1"/>
+<g transform="translate(329 923) scale(1.0)" color="#c6457b" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h13M4 11h13M4 16h8M18 10v9a2.5 2.5 0 1 1-2.5-2.5H18l4-1V9z"/></g>
+<text x="341" y="963" font-size="11" fill="#c6457b" font-weight="650" text-anchor="middle" dominant-baseline="middle">播放列表</text>
+<rect x="193" y="983" width="100" height="4" rx="2" fill="#353844" stroke="none" stroke-width="1" opacity="1"/>
+</g>
+<rect x="489" y="150" width="392" height="846" rx="30" fill="#ffffff" stroke="#d4d9e2" stroke-width="1" opacity="1"/>
+<clipPath id="phone490-151"><rect x="490" y="151" width="390" height="844" rx="29"/></clipPath><g clip-path="url(#phone490-151)">
+<rect x="490" y="151" width="390" height="844" rx="0" fill="#f7f8fa" stroke="none" stroke-width="1" opacity="1"/>
+<text x="513" y="171" font-size="12" fill="#242632" font-weight="700" text-anchor="start" dominant-baseline="middle">21:30</text>
+<text x="788" y="171" font-size="11" fill="#242632" font-weight="650" text-anchor="start" dominant-baseline="middle">5G</text>
+<g transform="translate(809 163) scale(0.5833333333333334)" color="#242632" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9a14 14 0 0 1 18 0M6 13a9 9 0 0 1 12 0m-9 4a4 4 0 0 1 6 0"/></g>
+<text x="828" y="171" font-size="11" fill="#242632" font-weight="650" text-anchor="start" dominant-baseline="middle">82%</text>
+<rect x="854" y="167" width="15" height="8" rx="2" fill="none" stroke="#242632" stroke-width="1" opacity="1"/>
+<rect x="856" y="169" width="10" height="4" rx="1" fill="#242632" stroke="none" stroke-width="1" opacity="1"/>
+<text x="510" y="216" font-size="23" fill="#242632" font-weight="720" text-anchor="start" dominant-baseline="middle">播放列表</text>
+<text x="510" y="242" font-size="11" fill="#858a98" font-weight="400" text-anchor="start" dominant-baseline="middle">12 首音频 · 3 个自建分组</text>
+<rect x="785" y="204" width="78" height="36" rx="10" fill="#ffffff" stroke="#e6e8ee" stroke-width="1" opacity="1"/>
+<rect x="824" y="206" width="37" height="32" rx="8" fill="#fce8f0" stroke="none" stroke-width="1" opacity="1"/>
+<g transform="translate(796 211) scale(0.9166666666666666)" color="#858a98" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h12M9 12h12M9 18h12"/><circle cx="4.5" cy="6" r="1" fill="currentColor"/><circle cx="4.5" cy="12" r="1" fill="currentColor"/><circle cx="4.5" cy="18" r="1" fill="currentColor"/></g>
+<g transform="translate(832 211) scale(0.9166666666666666)" color="#c6457b" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.2"/><rect x="14" y="3" width="7" height="7" rx="1.2"/><rect x="3" y="14" width="7" height="7" rx="1.2"/><rect x="14" y="14" width="7" height="7" rx="1.2"/></g>
+<rect x="506" y="268" width="173" height="146" rx="15" fill="#ffffff" stroke="#e6e8ee" stroke-width="1" opacity="1"/>
+<rect x="516" y="278" width="153" height="88" rx="12" fill="url(#indigo)" stroke="none" stroke-width="1" opacity="1"/>
+<g transform="translate(572.26 301.76) scale(1.6866666666666668)" color="#ffffff" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h13M4 11h13M4 16h8M18 10v9a2.5 2.5 0 1 1-2.5-2.5H18l4-1V9z"/></g>
+<text x="518" y="383" font-size="14" fill="#242632" font-weight="650" text-anchor="start" dominant-baseline="middle">全部音频</text>
+<text x="518" y="402" font-size="11" fill="#858a98" font-weight="400" text-anchor="start" dominant-baseline="middle">12 首音频</text>
+<rect x="619" y="284" width="44" height="20" rx="8" fill="#ffffff" stroke="none" stroke-width="1" opacity="0.93"/>
+<text x="641" y="294" font-size="10" fill="#737886" font-weight="650" text-anchor="middle" dominant-baseline="middle">固定</text>
+<rect x="691" y="268" width="173" height="146" rx="15" fill="#ffffff" stroke="#e6e8ee" stroke-width="1" opacity="1"/>
+<rect x="701" y="278" width="153" height="88" rx="12" fill="url(#neutral)" stroke="none" stroke-width="1" opacity="1"/>
+<g transform="translate(757.26 301.76) scale(1.6866666666666668)" color="#ffffff" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5h7l2 3h9v12H3z"/></g>
+<text x="703" y="383" font-size="14" fill="#242632" font-weight="650" text-anchor="start" dominant-baseline="middle">未分组</text>
+<text x="703" y="402" font-size="11" fill="#858a98" font-weight="400" text-anchor="start" dominant-baseline="middle">3 首音频</text>
+<rect x="804" y="284" width="44" height="20" rx="8" fill="#ffffff" stroke="none" stroke-width="1" opacity="0.93"/>
+<text x="826" y="294" font-size="10" fill="#737886" font-weight="650" text-anchor="middle" dominant-baseline="middle">固定</text>
+<text x="510" y="441" font-size="16" fill="#242632" font-weight="700" text-anchor="start" dominant-baseline="middle">我的分组</text>
+<rect x="751" y="424" width="113" height="36" rx="12" fill="#fce8f0" stroke="none" stroke-width="1" opacity="1"/>
+<g transform="translate(761 433) scale(0.75)" color="#c6457b" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></g>
+<text x="785" y="442" font-size="12" fill="#c6457b" font-weight="650" text-anchor="start" dominant-baseline="middle">新建分组</text>
+<rect x="506" y="471" width="173" height="146" rx="15" fill="#ffffff" stroke="#e6e8ee" stroke-width="1" opacity="1"/>
+<rect x="516" y="481" width="153" height="88" rx="12" fill="url(#rose)" stroke="none" stroke-width="1" opacity="1"/>
+<g transform="translate(572.26 504.76) scale(1.6866666666666668)" color="#ffffff" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5h7l2 3h9v12H3z"/></g>
+<text x="518" y="586" font-size="14" fill="#242632" font-weight="650" text-anchor="start" dominant-baseline="middle">阿卡贝拉</text>
+<text x="518" y="605" font-size="11" fill="#858a98" font-weight="400" text-anchor="start" dominant-baseline="middle">4 首音频</text>
+<rect x="691" y="471" width="173" height="146" rx="15" fill="#ffffff" stroke="#e6e8ee" stroke-width="1" opacity="1"/>
+<rect x="701" y="481" width="153" height="88" rx="12" fill="url(#teal)" stroke="none" stroke-width="1" opacity="1"/>
+<g transform="translate(757.26 504.76) scale(1.6866666666666668)" color="#ffffff" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5h7l2 3h9v12H3z"/></g>
+<text x="703" y="586" font-size="14" fill="#242632" font-weight="650" text-anchor="start" dominant-baseline="middle">纯音乐</text>
+<text x="703" y="605" font-size="11" fill="#858a98" font-weight="400" text-anchor="start" dominant-baseline="middle">3 首音频</text>
+<rect x="506" y="629" width="173" height="146" rx="15" fill="#ffffff" stroke="#e6e8ee" stroke-width="1" opacity="1"/>
+<rect x="516" y="639" width="153" height="88" rx="12" fill="url(#gold)" stroke="none" stroke-width="1" opacity="1"/>
+<g transform="translate(572.26 662.76) scale(1.6866666666666668)" color="#ffffff" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5h7l2 3h9v12H3z"/></g>
+<text x="518" y="744" font-size="14" fill="#242632" font-weight="650" text-anchor="start" dominant-baseline="middle">访谈与播客</text>
+<text x="518" y="763" font-size="11" fill="#858a98" font-weight="400" text-anchor="start" dominant-baseline="middle">2 首音频</text>
+<rect x="502" y="832" width="366" height="69" rx="17" fill="#fff1f6" stroke="#f0d7e3" stroke-width="1" opacity="1"/>
+<rect x="512" y="844" width="44" height="44" rx="12" fill="url(#indigo)" stroke="none" stroke-width="1" opacity="1"/>
+<g transform="translate(523.88 855.88) scale(0.8433333333333334)" color="#ffffff" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13M9 18a3 3 0 1 1-3-3h3M20 16a3 3 0 1 1-3-3h3"/></g>
+<text x="566" y="856" font-size="12" fill="#242632" font-weight="700" text-anchor="start" dominant-baseline="middle">超高难度阿卡贝拉</text>
+<text x="566" y="876" font-size="10" fill="#a17a90" font-weight="400" text-anchor="start" dominant-baseline="middle">瓶云君</text>
+<circle cx="797" cy="866" r="17" fill="#ec649a" stroke="none" stroke-width="1"/>
+<g transform="translate(787 856) scale(0.8333333333333334)" color="#ffffff" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14" stroke-width="3"/></g>
+<g transform="translate(835 856) scale(0.8333333333333334)" color="#555963" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 5 12 7-12 7z" fill="currentColor" stroke="none"/><path d="M19 5v14"/></g>
+<rect x="519" y="897" width="332" height="2.5" rx="1.2" fill="#f4dce6" stroke="none" stroke-width="1" opacity="1"/>
+<rect x="519" y="897" width="128" height="2.5" rx="1.2" fill="#ec649a" stroke="none" stroke-width="1" opacity="1"/>
+<rect x="490" y="912" width="390" height="83" rx="0" fill="#ffffff" stroke="none" stroke-width="1" opacity="1"/>
+<rect x="490" y="912" width="390" height="1" rx="0" fill="#e6e8ee" stroke="none" stroke-width="1" opacity="1"/>
+<g transform="translate(575 923) scale(1.0)" color="#858a98" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4h12v16l-6-4-6 4z"/></g>
+<text x="587" y="963" font-size="11" fill="#858a98" font-weight="400" text-anchor="middle" dominant-baseline="middle">B站收藏</text>
+<rect x="758" y="920" width="50" height="30" rx="11" fill="#fce8f0" stroke="none" stroke-width="1" opacity="1"/>
+<g transform="translate(771 923) scale(1.0)" color="#c6457b" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h13M4 11h13M4 16h8M18 10v9a2.5 2.5 0 1 1-2.5-2.5H18l4-1V9z"/></g>
+<text x="783" y="963" font-size="11" fill="#c6457b" font-weight="650" text-anchor="middle" dominant-baseline="middle">播放列表</text>
+<rect x="635" y="983" width="100" height="4" rx="2" fill="#353844" stroke="none" stroke-width="1" opacity="1"/>
+</g>
+<rect x="931" y="150" width="392" height="846" rx="30" fill="#20232b" stroke="#cbd0db" stroke-width="1" opacity="1"/>
+<clipPath id="shade932-151"><rect x="932" y="151" width="390" height="844" rx="29"/></clipPath><g clip-path="url(#shade932-151)">
+<rect x="932" y="151" width="390" height="844" rx="0" fill="#20232b" stroke="none" stroke-width="1" opacity="1"/>
+<text x="955" y="176" font-size="12" fill="#f5f5f8" font-weight="650" text-anchor="start" dominant-baseline="middle">21:30</text>
+<text x="1232" y="176" font-size="11" fill="#f5f5f8" font-weight="650" text-anchor="start" dominant-baseline="middle">5G</text>
+<g transform="translate(1253 168) scale(0.625)" color="#f5f5f8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9a14 14 0 0 1 18 0M6 13a9 9 0 0 1 12 0m-9 4a4 4 0 0 1 6 0"/></g>
+<text x="1276" y="176" font-size="11" fill="#f5f5f8" font-weight="650" text-anchor="start" dominant-baseline="middle">82%</text>
+<rect x="1297" y="172" width="15" height="8" rx="2" fill="none" stroke="#f5f5f8" stroke-width="1" opacity="1"/>
+<rect x="1299" y="174" width="11" height="4" rx="1" fill="#f5f5f8" stroke="none" stroke-width="1" opacity="1"/>
+<text x="954" y="221" font-size="24" fill="#f5f5f8" font-weight="720" text-anchor="start" dominant-baseline="middle">通知中心</text>
+<text x="954" y="249" font-size="12" fill="#c3c6d1" font-weight="400" text-anchor="start" dominant-baseline="middle">系统快捷设置示意</text>
+<circle cx="993" cy="302" r="28" fill="#a9b9da" stroke="none" stroke-width="1"/>
+<g transform="translate(981 290) scale(1.0)" color="#20232b" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9a14 14 0 0 1 18 0M6 13a9 9 0 0 1 12 0m-9 4a4 4 0 0 1 6 0"/></g>
+<text x="993" y="344" font-size="11" fill="#c3c6d1" font-weight="400" text-anchor="middle" dominant-baseline="middle">网络</text>
+<circle cx="1082" cy="302" r="28" fill="#363a46" stroke="none" stroke-width="1"/>
+<g transform="translate(1070 290) scale(1.0)" color="#f5f5f8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 6 12 12-6 5V1l6 5L6 18"/></g>
+<text x="1082" y="344" font-size="11" fill="#c3c6d1" font-weight="400" text-anchor="middle" dominant-baseline="middle">蓝牙</text>
+<circle cx="1171" cy="302" r="28" fill="#363a46" stroke="none" stroke-width="1"/>
+<g transform="translate(1159 290) scale(1.0)" color="#f5f5f8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9h4l5-4v14l-5-4H3zM16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/></g>
+<text x="1171" y="344" font-size="11" fill="#c3c6d1" font-weight="400" text-anchor="middle" dominant-baseline="middle">声音</text>
+<circle cx="1260" cy="302" r="28" fill="#363a46" stroke="none" stroke-width="1"/>
+<g transform="translate(1248 290) scale(1.0)" color="#f5f5f8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2m0-14-2 2M7 17l-2 2"/></g>
+<text x="1260" y="344" font-size="11" fill="#c3c6d1" font-weight="400" text-anchor="middle" dominant-baseline="middle">亮度</text>
+<rect x="950" y="367" width="354" height="6" rx="3" fill="#3c404d" stroke="none" stroke-width="1" opacity="1"/>
+<rect x="950" y="367" width="197" height="6" rx="3" fill="#a9b9da" stroke="none" stroke-width="1" opacity="1"/>
+<text x="954" y="401" font-size="13" fill="#c3c6d1" font-weight="650" text-anchor="start" dominant-baseline="middle">媒体播放</text>
+<rect x="948" y="421" width="358" height="287" rx="24" fill="#393d4a" stroke="none" stroke-width="1" opacity="1"/>
+<circle cx="973" cy="446" r="10" fill="#dca5bc" stroke="none" stroke-width="1"/>
+<g transform="translate(966 439) scale(0.5833333333333334)" color="#20232b" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13M9 18a3 3 0 1 1-3-3h3M20 16a3 3 0 1 1-3-3h3"/></g>
+<text x="990" y="446" font-size="13" fill="#f5f5f8" font-weight="650" text-anchor="start" dominant-baseline="middle">Bili听</text>
+<text x="1277" y="446" font-size="11" fill="#e5d0dc" font-weight="650" text-anchor="end" dominant-baseline="middle">正在播放</text>
+<rect x="961" y="470" width="69" height="69" rx="12" fill="url(#indigo)" stroke="none" stroke-width="1" opacity="1"/>
+<g transform="translate(979.63 488.63) scale(1.3225)" color="#ffffff" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13M9 18a3 3 0 1 1-3-3h3M20 16a3 3 0 1 1-3-3h3"/></g>
+<text x="1044" y="486" font-size="15" fill="#f5f5f8" font-weight="700" text-anchor="start" dominant-baseline="middle">超高难度阿卡贝拉</text>
+<text x="1044" y="512" font-size="12" fill="#c3c6d1" font-weight="400" text-anchor="start" dominant-baseline="middle">瓶云君</text>
+<text x="1044" y="532" font-size="10" fill="#c3c6d1" font-weight="400" text-anchor="start" dominant-baseline="middle">阿卡贝拉</text>
+<rect x="962" y="564" width="329" height="5" rx="2.5" fill="#606474" stroke="none" stroke-width="1" opacity="1"/>
+<rect x="962" y="564" width="130" height="5" rx="2.5" fill="#e7bdd0" stroke="none" stroke-width="1" opacity="1"/>
+<circle cx="1092" cy="566.5" r="5" fill="#e7bdd0" stroke="none" stroke-width="1"/>
+<text x="962" y="582" font-size="11" fill="#c3c6d1" font-weight="400" text-anchor="start" dominant-baseline="middle">1:29</text>
+<text x="1291" y="582" font-size="11" fill="#c3c6d1" font-weight="400" text-anchor="end" dominant-baseline="middle">3:48</text>
+<g transform="translate(1023 616) scale(1.1666666666666667)" color="#f5f5f8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m19 5-12 7 12 7z" fill="currentColor" stroke="none"/><path d="M5 5v14"/></g>
+<circle cx="1127" cy="630" r="25" fill="#e7bdd0" stroke="none" stroke-width="1"/>
+<g transform="translate(1114 617) scale(1.0833333333333333)" color="#20232b" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14" stroke-width="3"/></g>
+<g transform="translate(1203 616) scale(1.1666666666666667)" color="#f5f5f8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 5 12 7-12 7z" fill="currentColor" stroke="none"/><path d="M19 5v14"/></g>
+<text x="962" y="687" font-size="11" fill="#c3c6d1" font-weight="400" text-anchor="start" dominant-baseline="middle">媒体输出由系统管理</text>
+<g transform="translate(1271 676) scale(0.8333333333333334)" color="#c3c6d1" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 15 6-6 6 6"/></g>
+<rect x="949" y="734" width="356" height="111" rx="17" fill="#2b2f39" stroke="#414653" stroke-width="1" opacity="1"/>
+<text x="964" y="756" font-size="12" fill="#e7bdd0" font-weight="650" text-anchor="start" dominant-baseline="middle">交互说明（非通知内容）</text>
+<text x="964" y="781" font-size="11" fill="#c3c6d1" font-weight="400" text-anchor="start" dominant-baseline="middle">点封面或标题：回到 Bili听</text>
+<text x="964" y="805" font-size="11" fill="#c3c6d1" font-weight="400" text-anchor="start" dominant-baseline="middle">上一首 / 暂停 / 下一首：控制当前分组队列</text>
+<text x="964" y="829" font-size="11" fill="#c3c6d1" font-weight="400" text-anchor="start" dominant-baseline="middle">系统支持时，拖动进度条定位播放</text>
+<rect x="1077" y="983" width="100" height="4" rx="2" fill="#c3c6d1" stroke="none" stroke-width="1" opacity="1"/>
+</g>
+<text x="243" y="1014" font-size="12" fill="#858a98" font-weight="650" text-anchor="middle" dominant-baseline="middle">与旧版一致 · 适合浏览更多分组信息</text>
+<text x="685" y="1014" font-size="12" fill="#858a98" font-weight="650" text-anchor="middle" dominant-baseline="middle">固定入口置顶 · 自建分组按两列排列</text>
+<text x="1127" y="1014" font-size="12" fill="#858a98" font-weight="650" text-anchor="middle" dominant-baseline="middle">卡片由 Android 系统展示，非应用内页面</text>
+<text x="48" y="1056" font-size="13" fill="#c6457b" font-weight="700" text-anchor="start" dominant-baseline="middle">03</text>
+<text x="79" y="1056" font-size="18" fill="#242632" font-weight="720" text-anchor="start" dominant-baseline="middle">音频列表</text>
+<text x="438" y="1056" font-size="11" fill="#858a98" font-weight="400" text-anchor="end" dominant-baseline="middle">显示标题与作者</text>
+<text x="490" y="1056" font-size="13" fill="#c6457b" font-weight="700" text-anchor="start" dominant-baseline="middle">04</text>
+<text x="521" y="1056" font-size="18" fill="#242632" font-weight="720" text-anchor="start" dominant-baseline="middle">音频网格</text>
+<text x="880" y="1056" font-size="11" fill="#858a98" font-weight="400" text-anchor="end" dominant-baseline="middle">两列封面 · 操作保留</text>
+<text x="932" y="1056" font-size="13" fill="#c6457b" font-weight="700" text-anchor="start" dominant-baseline="middle">06</text>
+<text x="963" y="1056" font-size="18" fill="#242632" font-weight="720" text-anchor="start" dominant-baseline="middle">通知栏 · 暂停</text>
+<text x="1322" y="1056" font-size="11" fill="#858a98" font-weight="400" text-anchor="end" dominant-baseline="middle">系统媒体卡片 · 收起示意</text>
+<rect x="47" y="1080" width="392" height="846" rx="30" fill="#ffffff" stroke="#d4d9e2" stroke-width="1" opacity="1"/>
+<clipPath id="phone48-1081"><rect x="48" y="1081" width="390" height="844" rx="29"/></clipPath><g clip-path="url(#phone48-1081)">
+<rect x="48" y="1081" width="390" height="844" rx="0" fill="#f7f8fa" stroke="none" stroke-width="1" opacity="1"/>
+<text x="71" y="1101" font-size="12" fill="#242632" font-weight="700" text-anchor="start" dominant-baseline="middle">21:30</text>
+<text x="346" y="1101" font-size="11" fill="#242632" font-weight="650" text-anchor="start" dominant-baseline="middle">5G</text>
+<g transform="translate(367 1093) scale(0.5833333333333334)" color="#242632" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9a14 14 0 0 1 18 0M6 13a9 9 0 0 1 12 0m-9 4a4 4 0 0 1 6 0"/></g>
+<text x="386" y="1101" font-size="11" fill="#242632" font-weight="650" text-anchor="start" dominant-baseline="middle">82%</text>
+<rect x="412" y="1097" width="15" height="8" rx="2" fill="none" stroke="#242632" stroke-width="1" opacity="1"/>
+<rect x="414" y="1099" width="10" height="4" rx="1" fill="#242632" stroke="none" stroke-width="1" opacity="1"/>
+<g transform="translate(65 1135) scale(1.0416666666666667)" color="#242632" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m14 5-7 7 7 7"/></g>
+<text x="106" y="1146" font-size="23" fill="#242632" font-weight="720" text-anchor="start" dominant-baseline="middle">阿卡贝拉</text>
+<text x="106" y="1172" font-size="11" fill="#858a98" font-weight="400" text-anchor="start" dominant-baseline="middle">自建分组 · 4 首音频</text>
+<g transform="translate(388 1136) scale(1.0833333333333333)" color="#737886" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="1.5" fill="currentColor"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/><circle cx="12" cy="19" r="1.5" fill="currentColor"/></g>
+<rect x="64" y="1194" width="115" height="36" rx="12" fill="#ec649a" stroke="none" stroke-width="1" opacity="1"/>
+<g transform="translate(74 1203) scale(0.75)" color="#ffffff" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14l12-7z" fill="currentColor" stroke="none"/></g>
+<text x="98" y="1212" font-size="12" fill="#ffffff" font-weight="650" text-anchor="start" dominant-baseline="middle">播放全部</text>
+<rect x="259" y="1194" width="65" height="36" rx="12" fill="#fce8f0" stroke="none" stroke-width="1" opacity="1"/>
+<text x="291.5" y="1212" font-size="12" fill="#c6457b" font-weight="650" text-anchor="middle" dominant-baseline="middle">多选</text>
+<rect x="344" y="1194" width="78" height="36" rx="10" fill="#ffffff" stroke="#e6e8ee" stroke-width="1" opacity="1"/>
+<rect x="346" y="1196" width="37" height="32" rx="8" fill="#fce8f0" stroke="none" stroke-width="1" opacity="1"/>
+<g transform="translate(355 1201) scale(0.9166666666666666)" color="#c6457b" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h12M9 12h12M9 18h12"/><circle cx="4.5" cy="6" r="1" fill="currentColor"/><circle cx="4.5" cy="12" r="1" fill="currentColor"/><circle cx="4.5" cy="18" r="1" fill="currentColor"/></g>
+<g transform="translate(391 1201) scale(0.9166666666666666)" color="#858a98" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.2"/><rect x="14" y="3" width="7" height="7" rx="1.2"/><rect x="3" y="14" width="7" height="7" rx="1.2"/><rect x="14" y="14" width="7" height="7" rx="1.2"/></g>
+<rect x="64" y="1247" width="358" height="86" rx="12" fill="#fff1f6" stroke="#e6e8ee" stroke-width="1" opacity="1"/>
+<rect x="76" y="1261" width="77" height="58" rx="12" fill="url(#indigo)" stroke="none" stroke-width="1" opacity="1"/>
+<g transform="translate(101.16 1276.66) scale(1.1116666666666666)" color="#ffffff" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13M9 18a3 3 0 1 1-3-3h3M20 16a3 3 0 1 1-3-3h3"/></g>
+<text x="165" y="1273" font-size="13" fill="#c6457b" font-weight="650" text-anchor="start" dominant-baseline="middle">超高难度阿卡贝拉</text>
+<text x="165" y="1292" font-size="12" fill="#c6457b" font-weight="600" text-anchor="start" dominant-baseline="middle">陶喆 · 人声翻唱</text>
+<text x="165" y="1312" font-size="10.5" fill="#858a98" font-weight="400" text-anchor="start" dominant-baseline="middle">瓶云君 · 3:48</text>
+<g transform="translate(370 1280) scale(0.8333333333333334)" color="#c6457b" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10v4M7 7v10M12 3v18M17 7v10M21 10v4"/></g>
+<g transform="translate(398 1279) scale(0.8333333333333334)" color="#858a98" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="1.5" fill="currentColor"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/><circle cx="12" cy="19" r="1.5" fill="currentColor"/></g>
+<rect x="64" y="1343" width="358" height="86" rx="12" fill="#ffffff" stroke="#e6e8ee" stroke-width="1" opacity="1"/>
+<rect x="76" y="1357" width="77" height="58" rx="12" fill="url(#rose)" stroke="none" stroke-width="1" opacity="1"/>
+<g transform="translate(101.16 1372.66) scale(1.1116666666666666)" color="#ffffff" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13M9 18a3 3 0 1 1-3-3h3M20 16a3 3 0 1 1-3-3h3"/></g>
+<text x="165" y="1369" font-size="13" fill="#242632" font-weight="650" text-anchor="start" dominant-baseline="middle">流沙</text>
+<text x="165" y="1388" font-size="12" fill="#242632" font-weight="600" text-anchor="start" dominant-baseline="middle">(Reimagined)</text>
+<text x="165" y="1408" font-size="10.5" fill="#858a98" font-weight="400" text-anchor="start" dominant-baseline="middle">JazMaybe · 4:33</text>
+<g transform="translate(398 1375) scale(0.8333333333333334)" color="#858a98" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="1.5" fill="currentColor"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/><circle cx="12" cy="19" r="1.5" fill="currentColor"/></g>
+<rect x="64" y="1439" width="358" height="86" rx="12" fill="#ffffff" stroke="#e6e8ee" stroke-width="1" opacity="1"/>
+<rect x="76" y="1453" width="77" height="58" rx="12" fill="url(#teal)" stroke="none" stroke-width="1" opacity="1"/>
+<g transform="translate(101.16 1468.66) scale(1.1116666666666666)" color="#ffffff" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13M9 18a3 3 0 1 1-3-3h3M20 16a3 3 0 1 1-3-3h3"/></g>
+<text x="165" y="1465" font-size="13" fill="#242632" font-weight="650" text-anchor="start" dominant-baseline="middle">周末人声合唱</text>
+<text x="165" y="1484" font-size="12" fill="#242632" font-weight="600" text-anchor="start" dominant-baseline="middle">现场版</text>
+<text x="165" y="1504" font-size="10.5" fill="#858a98" font-weight="400" text-anchor="start" dominant-baseline="middle">人声收藏家 · 5:12</text>
+<g transform="translate(398 1471) scale(0.8333333333333334)" color="#858a98" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="1.5" fill="currentColor"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/><circle cx="12" cy="19" r="1.5" fill="currentColor"/></g>
+<rect x="64" y="1535" width="358" height="86" rx="12" fill="#ffffff" stroke="#e6e8ee" stroke-width="1" opacity="1"/>
+<rect x="76" y="1549" width="77" height="58" rx="12" fill="url(#gold)" stroke="none" stroke-width="1" opacity="1"/>
+<g transform="translate(101.16 1564.66) scale(1.1116666666666666)" color="#ffffff" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13M9 18a3 3 0 1 1-3-3h3M20 16a3 3 0 1 1-3-3h3"/></g>
+<text x="165" y="1561" font-size="13" fill="#242632" font-weight="650" text-anchor="start" dominant-baseline="middle">Vocal Session</text>
+<text x="165" y="1580" font-size="12" fill="#242632" font-weight="600" text-anchor="start" dominant-baseline="middle">人声音乐精选</text>
+<text x="165" y="1600" font-size="10.5" fill="#858a98" font-weight="400" text-anchor="start" dominant-baseline="middle">日常音乐室 · 6:42</text>
+<g transform="translate(398 1567) scale(0.8333333333333334)" color="#858a98" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="1.5" fill="currentColor"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/><circle cx="12" cy="19" r="1.5" fill="currentColor"/></g>
+<text x="243" y="1655" font-size="11" fill="#858a98" font-weight="400" text-anchor="middle" dominant-baseline="middle">已显示全部音频</text>
+<rect x="60" y="1762" width="366" height="69" rx="17" fill="#fff1f6" stroke="#f0d7e3" stroke-width="1" opacity="1"/>
+<rect x="70" y="1774" width="44" height="44" rx="12" fill="url(#indigo)" stroke="none" stroke-width="1" opacity="1"/>
+<g transform="translate(81.88 1785.88) scale(0.8433333333333334)" color="#ffffff" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13M9 18a3 3 0 1 1-3-3h3M20 16a3 3 0 1 1-3-3h3"/></g>
+<text x="124" y="1786" font-size="12" fill="#242632" font-weight="700" text-anchor="start" dominant-baseline="middle">超高难度阿卡贝拉</text>
+<text x="124" y="1806" font-size="10" fill="#a17a90" font-weight="400" text-anchor="start" dominant-baseline="middle">瓶云君</text>
+<circle cx="355" cy="1796" r="17" fill="#ec649a" stroke="none" stroke-width="1"/>
+<g transform="translate(345 1786) scale(0.8333333333333334)" color="#ffffff" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14" stroke-width="3"/></g>
+<g transform="translate(393 1786) scale(0.8333333333333334)" color="#555963" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 5 12 7-12 7z" fill="currentColor" stroke="none"/><path d="M19 5v14"/></g>
+<rect x="77" y="1827" width="332" height="2.5" rx="1.2" fill="#f4dce6" stroke="none" stroke-width="1" opacity="1"/>
+<rect x="77" y="1827" width="128" height="2.5" rx="1.2" fill="#ec649a" stroke="none" stroke-width="1" opacity="1"/>
+<rect x="48" y="1842" width="390" height="83" rx="0" fill="#ffffff" stroke="none" stroke-width="1" opacity="1"/>
+<rect x="48" y="1842" width="390" height="1" rx="0" fill="#e6e8ee" stroke="none" stroke-width="1" opacity="1"/>
+<g transform="translate(133 1853) scale(1.0)" color="#858a98" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4h12v16l-6-4-6 4z"/></g>
+<text x="145" y="1893" font-size="11" fill="#858a98" font-weight="400" text-anchor="middle" dominant-baseline="middle">B站收藏</text>
+<rect x="316" y="1850" width="50" height="30" rx="11" fill="#fce8f0" stroke="none" stroke-width="1" opacity="1"/>
+<g transform="translate(329 1853) scale(1.0)" color="#c6457b" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h13M4 11h13M4 16h8M18 10v9a2.5 2.5 0 1 1-2.5-2.5H18l4-1V9z"/></g>
+<text x="341" y="1893" font-size="11" fill="#c6457b" font-weight="650" text-anchor="middle" dominant-baseline="middle">播放列表</text>
+<rect x="193" y="1913" width="100" height="4" rx="2" fill="#353844" stroke="none" stroke-width="1" opacity="1"/>
+</g>
+<rect x="489" y="1080" width="392" height="846" rx="30" fill="#ffffff" stroke="#d4d9e2" stroke-width="1" opacity="1"/>
+<clipPath id="phone490-1081"><rect x="490" y="1081" width="390" height="844" rx="29"/></clipPath><g clip-path="url(#phone490-1081)">
+<rect x="490" y="1081" width="390" height="844" rx="0" fill="#f7f8fa" stroke="none" stroke-width="1" opacity="1"/>
+<text x="513" y="1101" font-size="12" fill="#242632" font-weight="700" text-anchor="start" dominant-baseline="middle">21:30</text>
+<text x="788" y="1101" font-size="11" fill="#242632" font-weight="650" text-anchor="start" dominant-baseline="middle">5G</text>
+<g transform="translate(809 1093) scale(0.5833333333333334)" color="#242632" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9a14 14 0 0 1 18 0M6 13a9 9 0 0 1 12 0m-9 4a4 4 0 0 1 6 0"/></g>
+<text x="828" y="1101" font-size="11" fill="#242632" font-weight="650" text-anchor="start" dominant-baseline="middle">82%</text>
+<rect x="854" y="1097" width="15" height="8" rx="2" fill="none" stroke="#242632" stroke-width="1" opacity="1"/>
+<rect x="856" y="1099" width="10" height="4" rx="1" fill="#242632" stroke="none" stroke-width="1" opacity="1"/>
+<g transform="translate(507 1135) scale(1.0416666666666667)" color="#242632" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m14 5-7 7 7 7"/></g>
+<text x="548" y="1146" font-size="23" fill="#242632" font-weight="720" text-anchor="start" dominant-baseline="middle">阿卡贝拉</text>
+<text x="548" y="1172" font-size="11" fill="#858a98" font-weight="400" text-anchor="start" dominant-baseline="middle">自建分组 · 4 首音频</text>
+<g transform="translate(830 1136) scale(1.0833333333333333)" color="#737886" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="1.5" fill="currentColor"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/><circle cx="12" cy="19" r="1.5" fill="currentColor"/></g>
+<rect x="506" y="1194" width="115" height="36" rx="12" fill="#ec649a" stroke="none" stroke-width="1" opacity="1"/>
+<g transform="translate(516 1203) scale(0.75)" color="#ffffff" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14l12-7z" fill="currentColor" stroke="none"/></g>
+<text x="540" y="1212" font-size="12" fill="#ffffff" font-weight="650" text-anchor="start" dominant-baseline="middle">播放全部</text>
+<rect x="701" y="1194" width="65" height="36" rx="12" fill="#fce8f0" stroke="none" stroke-width="1" opacity="1"/>
+<text x="733.5" y="1212" font-size="12" fill="#c6457b" font-weight="650" text-anchor="middle" dominant-baseline="middle">多选</text>
+<rect x="786" y="1194" width="78" height="36" rx="10" fill="#ffffff" stroke="#e6e8ee" stroke-width="1" opacity="1"/>
+<rect x="825" y="1196" width="37" height="32" rx="8" fill="#fce8f0" stroke="none" stroke-width="1" opacity="1"/>
+<g transform="translate(797 1201) scale(0.9166666666666666)" color="#858a98" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h12M9 12h12M9 18h12"/><circle cx="4.5" cy="6" r="1" fill="currentColor"/><circle cx="4.5" cy="12" r="1" fill="currentColor"/><circle cx="4.5" cy="18" r="1" fill="currentColor"/></g>
+<g transform="translate(833 1201) scale(0.9166666666666666)" color="#c6457b" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.2"/><rect x="14" y="3" width="7" height="7" rx="1.2"/><rect x="3" y="14" width="7" height="7" rx="1.2"/><rect x="14" y="14" width="7" height="7" rx="1.2"/></g>
+<rect x="506" y="1247" width="173" height="201" rx="15" fill="#fff1f6" stroke="#eccfdd" stroke-width="1" opacity="1"/>
+<rect x="515" y="1256" width="155" height="104" rx="12" fill="url(#indigo)" stroke="none" stroke-width="1" opacity="1"/>
+<g transform="translate(568.58 1284.08) scale(1.9933333333333334)" color="#ffffff" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13M9 18a3 3 0 1 1-3-3h3M20 16a3 3 0 1 1-3-3h3"/></g>
+<circle cx="648" cy="1338" r="14" fill="#ec649a" stroke="none" stroke-width="1"/>
+<g transform="translate(639 1329) scale(0.75)" color="#ffffff" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14" stroke-width="3"/></g>
+<text x="517" y="1379" font-size="12.5" fill="#c6457b" font-weight="650" text-anchor="start" dominant-baseline="middle">超高难度阿卡贝拉</text>
+<text x="517" y="1398" font-size="12" fill="#242632" font-weight="600" text-anchor="start" dominant-baseline="middle">陶喆 · 人声翻唱</text>
+<text x="517" y="1426" font-size="10.3" fill="#858a98" font-weight="400" text-anchor="start" dominant-baseline="middle">瓶云君 · 3:48</text>
+<g transform="translate(649 1416) scale(0.8333333333333334)" color="#858a98" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="1.5" fill="currentColor"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/><circle cx="12" cy="19" r="1.5" fill="currentColor"/></g>
+<rect x="691" y="1247" width="173" height="201" rx="15" fill="#ffffff" stroke="#e6e8ee" stroke-width="1" opacity="1"/>
+<rect x="700" y="1256" width="155" height="104" rx="12" fill="url(#rose)" stroke="none" stroke-width="1" opacity="1"/>
+<g transform="translate(753.58 1284.08) scale(1.9933333333333334)" color="#ffffff" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13M9 18a3 3 0 1 1-3-3h3M20 16a3 3 0 1 1-3-3h3"/></g>
+<circle cx="833" cy="1338" r="14" fill="#ffffff" stroke="none" stroke-width="1"/>
+<g transform="translate(824 1329) scale(0.75)" color="#242632" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14l12-7z" fill="currentColor" stroke="none"/></g>
+<text x="702" y="1379" font-size="12.5" fill="#242632" font-weight="650" text-anchor="start" dominant-baseline="middle">流沙</text>
+<text x="702" y="1398" font-size="12" fill="#242632" font-weight="600" text-anchor="start" dominant-baseline="middle">(Reimagined)</text>
+<text x="702" y="1426" font-size="10.3" fill="#858a98" font-weight="400" text-anchor="start" dominant-baseline="middle">JazMaybe · 4:33</text>
+<g transform="translate(834 1416) scale(0.8333333333333334)" color="#858a98" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="1.5" fill="currentColor"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/><circle cx="12" cy="19" r="1.5" fill="currentColor"/></g>
+<rect x="506" y="1461" width="173" height="201" rx="15" fill="#ffffff" stroke="#e6e8ee" stroke-width="1" opacity="1"/>
+<rect x="515" y="1470" width="155" height="104" rx="12" fill="url(#teal)" stroke="none" stroke-width="1" opacity="1"/>
+<g transform="translate(568.58 1498.08) scale(1.9933333333333334)" color="#ffffff" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13M9 18a3 3 0 1 1-3-3h3M20 16a3 3 0 1 1-3-3h3"/></g>
+<circle cx="648" cy="1552" r="14" fill="#ffffff" stroke="none" stroke-width="1"/>
+<g transform="translate(639 1543) scale(0.75)" color="#242632" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14l12-7z" fill="currentColor" stroke="none"/></g>
+<text x="517" y="1593" font-size="12.5" fill="#242632" font-weight="650" text-anchor="start" dominant-baseline="middle">周末人声合唱</text>
+<text x="517" y="1612" font-size="12" fill="#242632" font-weight="600" text-anchor="start" dominant-baseline="middle">现场版</text>
+<text x="517" y="1640" font-size="10.3" fill="#858a98" font-weight="400" text-anchor="start" dominant-baseline="middle">人声收藏家 · 5:12</text>
+<g transform="translate(649 1630) scale(0.8333333333333334)" color="#858a98" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="1.5" fill="currentColor"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/><circle cx="12" cy="19" r="1.5" fill="currentColor"/></g>
+<rect x="691" y="1461" width="173" height="201" rx="15" fill="#ffffff" stroke="#e6e8ee" stroke-width="1" opacity="1"/>
+<rect x="700" y="1470" width="155" height="104" rx="12" fill="url(#gold)" stroke="none" stroke-width="1" opacity="1"/>
+<g transform="translate(753.58 1498.08) scale(1.9933333333333334)" color="#ffffff" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13M9 18a3 3 0 1 1-3-3h3M20 16a3 3 0 1 1-3-3h3"/></g>
+<circle cx="833" cy="1552" r="14" fill="#ffffff" stroke="none" stroke-width="1"/>
+<g transform="translate(824 1543) scale(0.75)" color="#242632" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14l12-7z" fill="currentColor" stroke="none"/></g>
+<text x="702" y="1593" font-size="12.5" fill="#242632" font-weight="650" text-anchor="start" dominant-baseline="middle">Vocal Session</text>
+<text x="702" y="1612" font-size="12" fill="#242632" font-weight="600" text-anchor="start" dominant-baseline="middle">人声音乐精选</text>
+<text x="702" y="1640" font-size="10.3" fill="#858a98" font-weight="400" text-anchor="start" dominant-baseline="middle">日常音乐室 · 6:42</text>
+<g transform="translate(834 1630) scale(0.8333333333333334)" color="#858a98" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="1.5" fill="currentColor"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/><circle cx="12" cy="19" r="1.5" fill="currentColor"/></g>
+<text x="685" y="1693" font-size="11" fill="#858a98" font-weight="400" text-anchor="middle" dominant-baseline="middle">已显示全部音频</text>
+<rect x="502" y="1762" width="366" height="69" rx="17" fill="#fff1f6" stroke="#f0d7e3" stroke-width="1" opacity="1"/>
+<rect x="512" y="1774" width="44" height="44" rx="12" fill="url(#indigo)" stroke="none" stroke-width="1" opacity="1"/>
+<g transform="translate(523.88 1785.88) scale(0.8433333333333334)" color="#ffffff" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13M9 18a3 3 0 1 1-3-3h3M20 16a3 3 0 1 1-3-3h3"/></g>
+<text x="566" y="1786" font-size="12" fill="#242632" font-weight="700" text-anchor="start" dominant-baseline="middle">超高难度阿卡贝拉</text>
+<text x="566" y="1806" font-size="10" fill="#a17a90" font-weight="400" text-anchor="start" dominant-baseline="middle">瓶云君</text>
+<circle cx="797" cy="1796" r="17" fill="#ec649a" stroke="none" stroke-width="1"/>
+<g transform="translate(787 1786) scale(0.8333333333333334)" color="#ffffff" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14" stroke-width="3"/></g>
+<g transform="translate(835 1786) scale(0.8333333333333334)" color="#555963" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 5 12 7-12 7z" fill="currentColor" stroke="none"/><path d="M19 5v14"/></g>
+<rect x="519" y="1827" width="332" height="2.5" rx="1.2" fill="#f4dce6" stroke="none" stroke-width="1" opacity="1"/>
+<rect x="519" y="1827" width="128" height="2.5" rx="1.2" fill="#ec649a" stroke="none" stroke-width="1" opacity="1"/>
+<rect x="490" y="1842" width="390" height="83" rx="0" fill="#ffffff" stroke="none" stroke-width="1" opacity="1"/>
+<rect x="490" y="1842" width="390" height="1" rx="0" fill="#e6e8ee" stroke="none" stroke-width="1" opacity="1"/>
+<g transform="translate(575 1853) scale(1.0)" color="#858a98" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4h12v16l-6-4-6 4z"/></g>
+<text x="587" y="1893" font-size="11" fill="#858a98" font-weight="400" text-anchor="middle" dominant-baseline="middle">B站收藏</text>
+<rect x="758" y="1850" width="50" height="30" rx="11" fill="#fce8f0" stroke="none" stroke-width="1" opacity="1"/>
+<g transform="translate(771 1853) scale(1.0)" color="#c6457b" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h13M4 11h13M4 16h8M18 10v9a2.5 2.5 0 1 1-2.5-2.5H18l4-1V9z"/></g>
+<text x="783" y="1893" font-size="11" fill="#c6457b" font-weight="650" text-anchor="middle" dominant-baseline="middle">播放列表</text>
+<rect x="635" y="1913" width="100" height="4" rx="2" fill="#353844" stroke="none" stroke-width="1" opacity="1"/>
+</g>
+<rect x="931" y="1080" width="392" height="846" rx="30" fill="#20232b" stroke="#cbd0db" stroke-width="1" opacity="1"/>
+<clipPath id="shade932-1081"><rect x="932" y="1081" width="390" height="844" rx="29"/></clipPath><g clip-path="url(#shade932-1081)">
+<rect x="932" y="1081" width="390" height="844" rx="0" fill="#20232b" stroke="none" stroke-width="1" opacity="1"/>
+<text x="955" y="1106" font-size="12" fill="#f5f5f8" font-weight="650" text-anchor="start" dominant-baseline="middle">21:30</text>
+<text x="1232" y="1106" font-size="11" fill="#f5f5f8" font-weight="650" text-anchor="start" dominant-baseline="middle">5G</text>
+<g transform="translate(1253 1098) scale(0.625)" color="#f5f5f8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9a14 14 0 0 1 18 0M6 13a9 9 0 0 1 12 0m-9 4a4 4 0 0 1 6 0"/></g>
+<text x="1276" y="1106" font-size="11" fill="#f5f5f8" font-weight="650" text-anchor="start" dominant-baseline="middle">82%</text>
+<rect x="1297" y="1102" width="15" height="8" rx="2" fill="none" stroke="#f5f5f8" stroke-width="1" opacity="1"/>
+<rect x="1299" y="1104" width="11" height="4" rx="1" fill="#f5f5f8" stroke="none" stroke-width="1" opacity="1"/>
+<text x="954" y="1151" font-size="24" fill="#f5f5f8" font-weight="720" text-anchor="start" dominant-baseline="middle">通知中心</text>
+<text x="954" y="1179" font-size="12" fill="#c3c6d1" font-weight="400" text-anchor="start" dominant-baseline="middle">系统快捷设置示意</text>
+<circle cx="993" cy="1232" r="28" fill="#a9b9da" stroke="none" stroke-width="1"/>
+<g transform="translate(981 1220) scale(1.0)" color="#20232b" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9a14 14 0 0 1 18 0M6 13a9 9 0 0 1 12 0m-9 4a4 4 0 0 1 6 0"/></g>
+<text x="993" y="1274" font-size="11" fill="#c3c6d1" font-weight="400" text-anchor="middle" dominant-baseline="middle">网络</text>
+<circle cx="1082" cy="1232" r="28" fill="#363a46" stroke="none" stroke-width="1"/>
+<g transform="translate(1070 1220) scale(1.0)" color="#f5f5f8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 6 12 12-6 5V1l6 5L6 18"/></g>
+<text x="1082" y="1274" font-size="11" fill="#c3c6d1" font-weight="400" text-anchor="middle" dominant-baseline="middle">蓝牙</text>
+<circle cx="1171" cy="1232" r="28" fill="#363a46" stroke="none" stroke-width="1"/>
+<g transform="translate(1159 1220) scale(1.0)" color="#f5f5f8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9h4l5-4v14l-5-4H3zM16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/></g>
+<text x="1171" y="1274" font-size="11" fill="#c3c6d1" font-weight="400" text-anchor="middle" dominant-baseline="middle">声音</text>
+<circle cx="1260" cy="1232" r="28" fill="#363a46" stroke="none" stroke-width="1"/>
+<g transform="translate(1248 1220) scale(1.0)" color="#f5f5f8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2m0-14-2 2M7 17l-2 2"/></g>
+<text x="1260" y="1274" font-size="11" fill="#c3c6d1" font-weight="400" text-anchor="middle" dominant-baseline="middle">亮度</text>
+<rect x="950" y="1297" width="354" height="6" rx="3" fill="#3c404d" stroke="none" stroke-width="1" opacity="1"/>
+<rect x="950" y="1297" width="197" height="6" rx="3" fill="#a9b9da" stroke="none" stroke-width="1" opacity="1"/>
+<text x="954" y="1331" font-size="13" fill="#c3c6d1" font-weight="650" text-anchor="start" dominant-baseline="middle">媒体播放</text>
+<rect x="948" y="1351" width="358" height="212" rx="24" fill="#393d4a" stroke="none" stroke-width="1" opacity="1"/>
+<circle cx="973" cy="1376" r="10" fill="#dca5bc" stroke="none" stroke-width="1"/>
+<g transform="translate(966 1369) scale(0.5833333333333334)" color="#20232b" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13M9 18a3 3 0 1 1-3-3h3M20 16a3 3 0 1 1-3-3h3"/></g>
+<text x="990" y="1376" font-size="13" fill="#f5f5f8" font-weight="650" text-anchor="start" dominant-baseline="middle">Bili听</text>
+<text x="1277" y="1376" font-size="11" fill="#e5d0dc" font-weight="650" text-anchor="end" dominant-baseline="middle">已暂停</text>
+<rect x="961" y="1400" width="69" height="69" rx="12" fill="url(#indigo)" stroke="none" stroke-width="1" opacity="1"/>
+<g transform="translate(979.63 1418.63) scale(1.3225)" color="#ffffff" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13M9 18a3 3 0 1 1-3-3h3M20 16a3 3 0 1 1-3-3h3"/></g>
+<text x="1044" y="1416" font-size="15" fill="#f5f5f8" font-weight="700" text-anchor="start" dominant-baseline="middle">超高难度阿卡贝拉</text>
+<text x="1044" y="1442" font-size="12" fill="#c3c6d1" font-weight="400" text-anchor="start" dominant-baseline="middle">瓶云君</text>
+<text x="1044" y="1462" font-size="10" fill="#c3c6d1" font-weight="400" text-anchor="start" dominant-baseline="middle">阿卡贝拉</text>
+<g transform="translate(1023 1498) scale(1.1666666666666667)" color="#f5f5f8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m19 5-12 7 12 7z" fill="currentColor" stroke="none"/><path d="M5 5v14"/></g>
+<circle cx="1127" cy="1512" r="25" fill="#e7bdd0" stroke="none" stroke-width="1"/>
+<g transform="translate(1114 1499) scale(1.0833333333333333)" color="#20232b" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14l12-7z" fill="currentColor" stroke="none"/></g>
+<g transform="translate(1203 1498) scale(1.1666666666666667)" color="#f5f5f8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 5 12 7-12 7z" fill="currentColor" stroke="none"/><path d="M19 5v14"/></g>
+<rect x="949" y="1589" width="356" height="140" rx="17" fill="#2b2f39" stroke="#414653" stroke-width="1" opacity="1"/>
+<text x="964" y="1611" font-size="12" fill="#e7bdd0" font-weight="650" text-anchor="start" dominant-baseline="middle">交互说明（非通知内容）</text>
+<text x="964" y="1636" font-size="11" fill="#c3c6d1" font-weight="400" text-anchor="start" dominant-baseline="middle">暂停状态保留当前曲目，点 ▶ 恢复播放</text>
+<text x="964" y="1660" font-size="11" fill="#c3c6d1" font-weight="400" text-anchor="start" dominant-baseline="middle">应用内播放器与系统媒体会话同步</text>
+<text x="964" y="1684" font-size="11" fill="#c3c6d1" font-weight="400" text-anchor="start" dominant-baseline="middle">媒体卡片样式与收起行为由系统决定</text>
+<text x="964" y="1708" font-size="11" fill="#c3c6d1" font-weight="400" text-anchor="start" dominant-baseline="middle">停止播放后按系统规则移除卡片</text>
+<rect x="1077" y="1913" width="100" height="4" rx="2" fill="#c3c6d1" stroke="none" stroke-width="1" opacity="1"/>
+</g>
+<text x="243" y="1944" font-size="12" fill="#858a98" font-weight="650" text-anchor="middle" dominant-baseline="middle">点音频播放 · 长按或多选进入选择模式</text>
+<text x="685" y="1944" font-size="12" fill="#858a98" font-weight="650" text-anchor="middle" dominant-baseline="middle">点封面播放 · 更多菜单管理单曲</text>
+<text x="1127" y="1944" font-size="12" fill="#858a98" font-weight="650" text-anchor="middle" dominant-baseline="middle">实际控件与卡片外观随 Android / 厂商变化</text>
+<rect x="48" y="1973" width="390" height="140" rx="17" fill="#ffffff" stroke="#e6e8ee" stroke-width="1" opacity="1"/>
+<rect x="490" y="1973" width="390" height="140" rx="17" fill="#ffffff" stroke="#e6e8ee" stroke-width="1" opacity="1"/>
+<rect x="932" y="1973" width="390" height="140" rx="17" fill="#ffffff" stroke="#e6e8ee" stroke-width="1" opacity="1"/>
+<text x="64" y="1994" font-size="15" fill="#242632" font-weight="720" text-anchor="start" dominant-baseline="middle">排列方式 · 独立记忆</text>
+<text x="64" y="2021" font-size="12" fill="#858a98" font-weight="400" text-anchor="start" dominant-baseline="middle">收藏夹 / 播放分组：共用入口布局偏好</text>
+<text x="64" y="2045" font-size="12" fill="#858a98" font-weight="400" text-anchor="start" dominant-baseline="middle">收藏视频 / 音频：共用内容布局偏好</text>
+<text x="64" y="2069" font-size="12" fill="#858a98" font-weight="400" text-anchor="start" dominant-baseline="middle">首次默认列表；切换后重启仍保留</text>
+<text x="64" y="2093" font-size="12" fill="#858a98" font-weight="400" text-anchor="start" dominant-baseline="middle">可随时互切，不改变内容顺序</text>
+<text x="506" y="1994" font-size="15" fill="#242632" font-weight="720" text-anchor="start" dominant-baseline="middle">网格多选 · 延续 V4</text>
+<rect x="507" y="2010" width="63" height="56" rx="9" fill="#fff1f6" stroke="#eccfdd" stroke-width="1" opacity="1"/>
+<rect x="512" y="2015" width="53" height="35" rx="12" fill="url(#rose)" stroke="none" stroke-width="1" opacity="1"/>
+<g transform="translate(530.45 2024.45) scale(0.6708333333333334)" color="#ffffff" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13M9 18a3 3 0 1 1-3-3h3M20 16a3 3 0 1 1-3-3h3"/></g>
+<rect x="514" y="2017" width="17" height="17" rx="5" fill="#ec649a" stroke="none" stroke-width="1" opacity="1"/>
+<g transform="translate(515 2018) scale(0.625)" color="#ffffff" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4 4 10-10"/></g>
+<rect x="507" y="2071" width="63" height="22" rx="7" fill="#fce8f0" stroke="none" stroke-width="1" opacity="1"/>
+<text x="538" y="2082" font-size="10" fill="#c6457b" font-weight="650" text-anchor="middle" dominant-baseline="middle">已选</text>
+<text x="584" y="2022" font-size="12" fill="#858a98" font-weight="400" text-anchor="start" dominant-baseline="middle">封面左上显示复选框</text>
+<text x="584" y="2046" font-size="12" fill="#858a98" font-weight="400" text-anchor="start" dominant-baseline="middle">全选、批量移动 / 移除保持可用</text>
+<text x="584" y="2070" font-size="11" fill="#858a98" font-weight="400" text-anchor="start" dominant-baseline="middle">选择模式保持当前排列，退出后可切换</text>
+<text x="584" y="2094" font-size="12" fill="#858a98" font-weight="400" text-anchor="start" dominant-baseline="middle">迷你播放器与底部 Tab 固定</text>
+<text x="948" y="1994" font-size="15" fill="#242632" font-weight="720" text-anchor="start" dominant-baseline="middle">通知栏 · 与真实播放器联动</text>
+<text x="948" y="2021" font-size="12" fill="#858a98" font-weight="400" text-anchor="start" dominant-baseline="middle">显示当前音频封面、标题与 UP 主</text>
+<text x="948" y="2045" font-size="12" fill="#858a98" font-weight="400" text-anchor="start" dominant-baseline="middle">上一首 / 播放暂停 / 下一首 / 进度</text>
+<text x="948" y="2069" font-size="12" fill="#858a98" font-weight="400" text-anchor="start" dominant-baseline="middle">后台播放时保持系统媒体会话</text>
+<text x="948" y="2093" font-size="12" fill="#858a98" font-weight="400" text-anchor="start" dominant-baseline="middle">卡片展示及控件以真机系统能力为准</text>
+<text x="48" y="2131" font-size="11" fill="#858a98" font-weight="400" text-anchor="start" dominant-baseline="middle">SVG 矢量设计稿 · 无外部图片素材 · 不改变现有播放列表、收藏夹和分组逻辑</text>
+<text x="1322" y="2131" font-size="11" fill="#858a98" font-weight="400" text-anchor="end" dominant-baseline="middle">仅供交互确认 · 尚未实现</text>
+</svg>
