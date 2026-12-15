@@ -2,7 +2,6 @@ package com.ryanheise.audioservice;
 
 import android.app.Notification;
 import android.app.PendingIntent;
-import android.content.Intent;
 import android.graphics.Bitmap;
 import android.os.Bundle;
 import android.os.SystemClock;
@@ -22,7 +21,7 @@ final class TwilightNotification {
 
     static Notification build(AudioService service, NotificationCompat.Builder builder,
             MediaSessionCompat session, MediaMetadataCompat metadata, Bitmap art, Bitmap badgedArt,
-            boolean playing, boolean systemCover, boolean details) {
+            boolean playing, boolean systemCover) {
         // OriginOS owns the outer artwork slot, including its app badge.
         // The two RemoteViews must never reserve a second artwork column there.
         MediaStyle style = systemCover ? new MediaStyle() : new DecoratedMediaCustomViewStyle();
@@ -42,16 +41,6 @@ final class TwilightNotification {
         builder.setContentTitle(title).setContentText(artist);
         PendingIntent open = session.getController().getSessionActivity();
         RemoteViews compact = layout(service, R.layout.bz_compact, title, artist, systemCover ? null : art, playing, open);
-        // Android can automatically open the first row in the shade. Supply a compact
-        // body for both slots until the user explicitly requests the progress panel.
-        builder.setStyle(style).setColorized(false).setCustomContentView(compact);
-        if (!details) {
-            bindDetails(service, compact, true);
-            RemoteViews small = layout(service, R.layout.bz_compact, title, artist,
-                    systemCover ? null : art, playing, open);
-            bindDetails(service, small, true);
-            return builder.setCustomBigContentView(small).build();
-        }
         RemoteViews expanded = layout(service, R.layout.bz_expanded, title, artist, badgedArt, playing, open);
         PlaybackStateCompat state = session.getController().getPlaybackState();
         long now = SystemClock.elapsedRealtime();
@@ -66,17 +55,10 @@ final class TwilightNotification {
                 duration > 0 ? (int) (position * 1000L / duration) : 0, false);
         expanded.setChronometer(R.id.bz_clock, now - position, null, ticking);
         expanded.setTextViewText(R.id.bz_duration, duration > 0 ? DateUtils.formatElapsedTime(duration / 1000) : "");
-        bindDetails(service, expanded, false);
-        return builder.setCustomBigContentView(expanded).build();
-    }
-
-    private static void bindDetails(AudioService service, RemoteViews view, boolean show) {
-        Intent intent = new Intent(service, MediaButtonReceiver.class)
-                .setAction(MediaButtonReceiver.ACTION_DETAILS).putExtra("show", show);
-        PendingIntent action = PendingIntent.getBroadcast(service, show ? 1 : 2, intent,
-                PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
-        view.setViewVisibility(R.id.bz_details, View.VISIBLE);
-        view.setOnClickPendingIntent(R.id.bz_details, action);
+        return builder.setStyle(style).setColorized(false)
+                .setCustomContentView(compact)
+                .setCustomBigContentView(expanded)
+                .build();
     }
 
     private static RemoteViews layout(AudioService service, int resource, CharSequence title,

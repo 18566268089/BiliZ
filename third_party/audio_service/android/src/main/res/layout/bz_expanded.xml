@@ -11,9 +11,6 @@
             <TextView android:id="@+id/bz_artist" android:layout_width="match_parent" android:layout_height="wrap_content"
                 android:textColor="@color/bz_muted" android:textSize="12sp" android:maxLines="1" android:ellipsize="end"/>
         </LinearLayout>
-        <ImageView android:id="@+id/bz_details" android:layout_width="34dp" android:layout_height="42dp"
-            android:padding="6dp" android:visibility="gone" android:src="@drawable/bz_collapse"
-            android:contentDescription="收起播放器"/>
     </LinearLayout>
     <ProgressBar android:id="@+id/bz_progress" style="?android:attr/progressBarStyleHorizontal"
         android:layout_width="match_parent" android:layout_height="3dp" android:layout_marginTop="9dp"

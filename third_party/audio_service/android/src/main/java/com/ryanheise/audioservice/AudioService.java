@@ -342,14 +342,6 @@ public class AudioService extends MediaBrowserServiceCompat {
     private int repeatMode;
     private int shuffleMode;
     private boolean notificationCreated;
-    // Per playback session. Resume, metadata and transport updates preserve the user's choice.
-    private boolean showPlayerDetails;
-
-    void setPlayerDetails(boolean show) {
-        if (!notificationCreated || mediaSession == null || !useTwilight()) return;
-        showPlayerDetails = show;
-        updateNotification();
-    }
     private final Handler handler = new Handler(Looper.getMainLooper());
     private VolumeProviderCompat volumeProvider;
 
@@ -421,7 +413,6 @@ public class AudioService extends MediaBrowserServiceCompat {
     }
 
     public void stop() {
-        showPlayerDetails = false;
         progressHandler.removeCallbacks(progressTick);
         verifyHandler.removeCallbacksAndMessages(null);
         deactivateMediaSession();
@@ -575,7 +566,7 @@ public class AudioService extends MediaBrowserServiceCompat {
 
     void setState(List<MediaControl> controls, long actionBits, int[] compactActionIndices, AudioProcessingState processingState, boolean playing, long position, long bufferedPosition, float speed, long updateTime, Integer errorCode, String errorMessage, int repeatMode, int shuffleMode, boolean captioningEnabled, Long queueIndex) {
         boolean notificationChanged = processingState != this.processingState || playing != this.playing;
-        if (notificationCreated && showPlayerDetails && useTwilight()) {
+        if (notificationCreated && useTwilight()) {
             PlaybackStateCompat previous = mediaSession.getController().getPlaybackState();
             if (previous != null) {
                 long expected = previous.getPosition();
@@ -747,9 +738,9 @@ public class AudioService extends MediaBrowserServiceCompat {
                 synchronized (this) {
                     Notification card = TwilightNotification.build(this, custom, mediaSession,
                             mediaMetadata, artBitmap == null ? placeholder : artBitmap,
-                            SYSTEM_COVER_SLOT || !showPlayerDetails ? null : expandedCover(),
-                            playing, SYSTEM_COVER_SLOT, showPlayerDetails);
-                    if (showPlayerDetails) scheduleProgress();
+                            SYSTEM_COVER_SLOT ? null : expandedCover(),
+                            playing, SYSTEM_COVER_SLOT);
+                    scheduleProgress();
                     return card;
                 }
             } catch (RuntimeException ignored) {
@@ -829,6 +820,7 @@ public class AudioService extends MediaBrowserServiceCompat {
                     .setCategory(NotificationCompat.CATEGORY_TRANSPORT)
                     .setOnlyAlertOnce(true)
                     .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
+                    .setWhen(0)
                     .setShowWhen(false)
                     .setDeleteIntent(buildDeletePendingIntent())
             ;
@@ -839,7 +831,6 @@ public class AudioService extends MediaBrowserServiceCompat {
     }
 
     public void handleDeleteNotification() {
-        showPlayerDetails = false;
         progressHandler.removeCallbacks(progressTick);
         if (listener == null) return;
         listener.onClose();

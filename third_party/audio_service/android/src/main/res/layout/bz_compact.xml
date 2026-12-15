@@ -16,7 +16,4 @@
             android:padding="7dp" android:background="@drawable/bz_disc" android:src="@drawable/bz_play" android:contentDescription="播放"/>
         <ImageView android:id="@+id/bz_next" android:layout_width="38dp" android:layout_height="38dp"
             android:padding="9dp" android:src="@drawable/bz_next" android:contentDescription="下一首"/>
-        <ImageView android:id="@+id/bz_details" android:layout_width="34dp" android:layout_height="42dp"
-            android:padding="6dp" android:visibility="gone" android:src="@drawable/bz_expand"
-            android:contentDescription="展开播放器"/>
 </LinearLayout>
