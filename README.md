@@ -1,4 +1,4 @@
-# Bili听 / BiliVideo
+# BiliZ / BiliVideo
 
 Android 优先的个人 B 站视频和音频播放器，使用 Flutter/Dart 和 Android Media3。
 
@@ -83,7 +83,7 @@ node --test test/preview.test.mjs test/preview_layout_media.test.mjs
 
 当前安装的 Flutter 3.50.3 模板使用 Gradle 9.5.0、AGP 9.3.1、Android 36 和 NDK 28.2.13676358。它的最低版本检查要求 Gradle 9.3.1 和 AGP 9.1.1，因此不能直接套用 BookReader 的 Gradle 8.11.1 / AGP 8.9.1。Flutter 项目自己的 Gradle wrapper 负责下载所需 Gradle；不要通过忽略版本检查来强行套用旧版本。
 
-打包脚本会先生成本项目 Android 宿主、解析依赖、静态检查、测试，再编译调试 APK。脚本从 APK 读取 versionName，输出到 `dist/BiliVideo-v<版本号>-debug.apk`，例如 `dist/BiliVideo-v0.5.2-debug.apk`。同版本重新打包会覆盖同名文件，其他版本保留。
+打包脚本会先生成本项目 Android 宿主、解析依赖、静态检查、测试，再编译调试 APK。脚本从 APK 读取 versionName，输出到 `dist/latest/BiliZ-v<版本号>-debug.apk`，例如 `dist/latest/BiliZ-v0.9.2-debug.apk`。同版本重新打包会覆盖同名文件，其他版本保留。
 
 针对 Maven Central 直连 TLS 握手中断，`build-apk r4` 默认把 Maven Central、Google 和 Gradle Plugin Portal 的 Maven 仓库地址映射到阿里云对应 HTTPS 镜像。映射同时覆盖插件仓库、Flutter included build 的依赖仓库、项目及 buildscript 仓库，POM 和 JAR 从同一镜像解析。Flutter 引擎仓库等其他地址不改动。证书验证保持启用，不降低 TLS 版本，也不删除已有缓存。
 

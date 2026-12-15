@@ -1,0 +1,26 @@
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="148dp" android:background="#3A2949">
+    <ImageView android:id="@+id/bz_art" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="centerCrop" android:importantForAccessibility="no"/>
+    <FrameLayout android:layout_width="match_parent" android:layout_height="match_parent" android:background="@drawable/bz_shade"/>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent"
+        android:orientation="vertical" android:gravity="center_vertical"
+        android:paddingStart="16dp" android:paddingEnd="16dp" android:paddingTop="10dp" android:paddingBottom="10dp">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="0dp"
+            android:layout_weight="1" android:gravity="center_vertical" android:orientation="vertical">
+            <TextView android:id="@+id/bz_title" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:textColor="#FFFFFFFF" android:textSize="16sp" android:textStyle="bold" android:maxLines="1" android:ellipsize="end"/>
+            <TextView android:id="@+id/bz_artist" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:textColor="#FFF5E3EF" android:textSize="13sp" android:maxLines="1" android:ellipsize="end"/>
+        </LinearLayout>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="24dp" android:gravity="center_vertical">
+            <Chronometer android:id="@+id/bz_clock" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#FFFFD4C0" android:textSize="12sp"/>
+            <TextView android:id="@+id/bz_duration" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#FFF7E8F2" android:textSize="12sp"/>
+        </LinearLayout>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center">
+            <ImageView android:id="@+id/bz_prev" android:layout_width="48dp" android:layout_height="48dp"
+            android:padding="10dp"  android:src="@drawable/bz_prev" android:contentDescription="上一首"/><TextView android:layout_width="24dp" android:layout_height="1dp"/><ImageView android:id="@+id/bz_play" android:layout_width="48dp" android:layout_height="48dp"
+            android:padding="10dp" android:background="@drawable/bz_disc" android:src="@drawable/bz_play" android:contentDescription="播放"/><TextView android:layout_width="24dp" android:layout_height="1dp"/><ImageView android:id="@+id/bz_next" android:layout_width="48dp" android:layout_height="48dp"
+            android:padding="10dp"  android:src="@drawable/bz_next" android:contentDescription="下一首"/>
+        </LinearLayout>
+    </LinearLayout>
+</FrameLayout>

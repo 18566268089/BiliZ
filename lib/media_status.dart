@@ -28,7 +28,12 @@ String diagnoseMedia(Map<String, dynamic> m, bool playing) {
 }
 
 Future<void> showMediaStatus(BuildContext context, BiliPlayer player) async {
-  Future<String> read({bool retry = false}) async {
+  bool twilight = false;
+  Future<String> read({bool retry = false, bool? custom}) async {
+    if (custom != null) {
+      await _channel.invokeMethod<void>('twilight', custom);
+      await Future<void>.delayed(const Duration(milliseconds: 400));
+    }
     String? retryStatus;
     if (retry) {
       final ok = await _channel.invokeMethod<bool>('retry');
@@ -37,6 +42,7 @@ Future<void> showMediaStatus(BuildContext context, BiliPlayer player) async {
     }
     final m = await _channel.invokeMapMethod<String, dynamic>('read');
     if (m == null) return '未读取到系统状态';
+    twilight = m['twilight'] == true;
     final state = player.playbackState.value;
     final importance = m['channel'];
     final channel = switch (importance) {
@@ -57,7 +63,14 @@ Future<void> showMediaStatus(BuildContext context, BiliPlayer player) async {
       ?retryStatus,
       hint,
       '',
-      'Bili听 $versionName · ${m["device"]}',
+      'BiliZ $versionName · ${m["device"]}',
+      '通知样式：${m["customCard"] == true
+          ? "暮色全景"
+          : m["cards"] == 0
+          ? "尚未发布"
+          : "系统模板"}',
+      if (twilight && (m['enabled'] == false || m['permission'] == false))
+        '开启通知权限后可使用暮色全景，当前回退至系统模板。',
       '通知权限：${m["permission"] == true ? "已授权或无需申请" : "未授权"}',
       '媒体服务：${m["service"] == true ? "已连接" : "未连接"}',
       '原生会话：${m["active"] == true ? "已激活" : "未激活"} · 播放=${m["nativePlaying"]}',
@@ -97,6 +110,14 @@ Future<void> showMediaStatus(BuildContext context, BiliPlayer player) async {
                 onPressed: report == null
                     ? null
                     : () => update(() {
+                        data = read(custom: !twilight);
+                      }),
+                child: Text(twilight ? '切换系统样式' : '使用暮色全景'),
+              ),
+              TextButton(
+                onPressed: report == null
+                    ? null
+                    : () => update(() {
                         data = read(retry: true);
                       }),
                 child: const Text('重新发布'),
@@ -108,7 +129,7 @@ Future<void> showMediaStatus(BuildContext context, BiliPlayer player) async {
                   } catch (_) {
                     if (ctx.mounted) {
                       update(() {
-                        data = Future.value('请前往系统设置 → 应用 → Bili听 → 通知。');
+                        data = Future.value('请前往系统设置 → 应用 → BiliZ → 通知。');
                       });
                     }
                   }

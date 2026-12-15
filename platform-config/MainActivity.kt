@@ -67,6 +67,10 @@ class MainActivity : AudioServiceActivity() {
             try {
                 when (call.method) {
                     "read" -> result.success(mediaStatus())
+                    "twilight" -> {
+                        AudioService.setTwilight(this, call.arguments == true)
+                        result.success(null)
+                    }
                     "retry" -> result.success(AudioService.retryPlaybackNotification())
                     "permission" -> {
                         val prefs = getSharedPreferences("playback", MODE_PRIVATE)
@@ -130,6 +134,8 @@ class MainActivity : AudioServiceActivity() {
         val controller = if (token != null) MediaController(this, token)
             else mediaController?.takeIf { it.packageName == packageName }
         return AudioService.playbackDiagnostics() + mapOf(
+            "twilight" to AudioService.twilightPreference(this),
+            "customCard" to (card?.extras?.getString("biliz.layout") == "twilight" && card?.bigContentView != null),
             "permission" to (sdk < 33 || checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) ==
                 android.content.pm.PackageManager.PERMISSION_GRANTED),
             "device" to "${Build.MANUFACTURER} ${Build.MODEL} · Android ${Build.VERSION.RELEASE} (API $sdk)",

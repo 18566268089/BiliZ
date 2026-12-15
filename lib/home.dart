@@ -53,6 +53,8 @@ class _HomeState extends State<Home> {
   String busyLabel = '';
   String? error;
   StreamSubscription<dynamic>? events;
+  StreamSubscription<bool>? notificationClicks;
+  bool playerOpen = false;
 
   @override
   void initState() {
@@ -60,12 +62,22 @@ class _HomeState extends State<Home> {
     events = player.customEvent.listen((event) {
       if (event is String) toast(event);
     });
-    unawaited(restore());
+    unawaited(restore().then((_) {
+      if (!mounted) return;
+      notificationClicks = AudioService.notificationClicked.listen((clicked) {
+        if (!clicked) return;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted && player.mediaItem.value != null) unawaited(openPlayer());
+        });
+        WidgetsBinding.instance.scheduleFrame();
+      });
+    }));
   }
 
   @override
   void dispose() {
     covers.resetFavorites();
+    notificationClicks?.cancel();
     events?.cancel();
     folderScroll.dispose();
     collectionScroll.dispose();
@@ -949,7 +961,8 @@ class _HomeState extends State<Home> {
   Future<void> openPlayer() async {
     Transfer? back;
 
-    if (busy) return;
+    if (busy || playerOpen) return;
+    playerOpen = true;
     final showQueue = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
         builder: (ctx) => FullPlayer(
@@ -969,7 +982,7 @@ class _HomeState extends State<Home> {
         ),
         fullscreenDialog: true,
       ),
-    );
+    ).whenComplete(() => playerOpen = false);
     if (mounted && back != null) {
       openVideo(back!.video, resume: back);
       return;
@@ -1036,9 +1049,7 @@ class _HomeState extends State<Home> {
                 children: [
                   Expanded(child: stack),
                   if (selecting) bulkBar(),
-                  if (tab == 0)
-                    mini
-                  else
+                  if (tab != 0)
                     MiniPlayer(
                       player: player,
                       onOpen: busy ? null : openPlayer,

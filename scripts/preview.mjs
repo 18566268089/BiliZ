@@ -5,6 +5,7 @@ import { spawn } from 'node:child_process';
 
 const assets = new Map([
   ['/', ['index.html', 'text/html; charset=utf-8']],
+  ['/biliz-mascot.png', ['../platform-config/icons/mipmap-xxxhdpi/ic_launcher.png', 'image/png']],
   ['/style.css', ['style.css', 'text/css; charset=utf-8']],
   ['/app.js', ['app.js', 'text/javascript; charset=utf-8']],
   ['/model.js', ['model.js', 'text/javascript; charset=utf-8']],

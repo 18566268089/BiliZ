@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'bili_api.dart';
 import 'comments.dart';
+import 'comment_pictures.dart';
 import 'danmaku.dart';
 import 'community_data.dart';
 import 'discover.dart';
@@ -12,6 +13,7 @@ import 'player.dart';
 import 'ui_components.dart';
 
 import 'portrait_feed.dart';
+part 'creator_page.dart';
 part 'portrait_actions.dart';
 part 'portrait_controls.dart';
 
@@ -45,7 +47,8 @@ class Watch extends StatefulWidget {
   State<Watch> createState() => _WatchState();
 }
 
-class _WatchState extends State<Watch> with WidgetsBindingObserver {
+class _WatchState extends State<Watch>
+    with WidgetsBindingObserver, SingleTickerProviderStateMixin {
   WatchInfo? info;
   bool portrait = false, expanded = false, fast = false, navigating = false;
   double dragDistance = 0;
@@ -57,7 +60,9 @@ class _WatchState extends State<Watch> with WidgetsBindingObserver {
   bool get immersive => full || portrait;
   late final dm = Danmaku(widget.api);
   Discussion? discussion;
-  bool showComments = false, settingsOpen = false, side = false;
+  late final TabController detailTabs;
+  bool get showComments => detailTabs.index == 1;
+  bool settingsOpen = false, side = false;
   void redraw() {
     if (mounted) {
       setState(() {});
@@ -77,7 +82,7 @@ class _WatchState extends State<Watch> with WidgetsBindingObserver {
       if (immersive) {
         side = true;
       } else {
-        showComments = true;
+        detailTabs.animateTo(1);
       }
     });
   }
@@ -167,7 +172,7 @@ class _WatchState extends State<Watch> with WidgetsBindingObserver {
     } else if (full) {
       toggleFull();
     } else if (showComments) {
-      setState(() => showComments = false);
+      detailTabs.animateTo(0);
     } else {
       Navigator.maybePop(context);
     }
@@ -191,6 +196,7 @@ class _WatchState extends State<Watch> with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
+    detailTabs = TabController(length: 2, vsync: this)..addListener(redraw);
     portrait = widget.startPortrait;
     if (portrait) {
       orientPortrait(true);
@@ -224,6 +230,7 @@ class _WatchState extends State<Watch> with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     audio?.cancel();
+    detailTabs.dispose();
     dm.dispose();
     discussion?.dispose();
     timer?.cancel();
@@ -293,8 +300,11 @@ class _WatchState extends State<Watch> with WidgetsBindingObserver {
         );
         updateFavorite();
         await start(0, true);
-      } else if (resume != null) {
-        await start(resume.position.inMilliseconds, resume.playing);
+      } else {
+        await start(
+          resume?.position.inMilliseconds ?? 0,
+          resume?.playing ?? true,
+        );
       }
     } catch (e) {
       if (mounted) {
@@ -848,7 +858,21 @@ class _WatchState extends State<Watch> with WidgetsBindingObserver {
     }
   }
 
-  Future<void> openRelated(Video target) async {
+  Watch childWatch(Video target, List<Video>? feed) => Watch(
+    api: widget.api,
+    player: widget.player,
+    video: target,
+    add: widget.add,
+    saved: widget.saved,
+    onFavorites: widget.onFavorites,
+    feed: feed,
+  );
+
+  Future<void> openRelated(Video target) => openDetailRoute(
+    childWatch(target, recommendations?.map((row) => row.video).toList()),
+  );
+
+  Future<void> openDetailRoute(Widget page) async {
     if (openingRelated || busy || saving || leaving) {
       return;
     }
@@ -872,17 +896,7 @@ class _WatchState extends State<Watch> with WidgetsBindingObserver {
       }
       final transfer = await Navigator.push<Transfer>(
         context,
-        MaterialPageRoute(
-          builder: (_) => Watch(
-            api: widget.api,
-            player: widget.player,
-            video: target,
-            add: widget.add,
-            saved: widget.saved,
-            onFavorites: widget.onFavorites,
-            feed: recommendations?.map((row) => row.video).toList(),
-          ),
-        ),
+        MaterialPageRoute(builder: (_) => page),
       );
       if (!mounted) {
         return;
@@ -927,14 +941,42 @@ class _WatchState extends State<Watch> with WidgetsBindingObserver {
         const SizedBox(height: 12),
         Row(
           children: [
-            avatar(detail.face),
-            const SizedBox(width: 10),
             Expanded(
-              child: Text(
-                v.owner,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontWeight: FontWeight.bold),
+              child: InkWell(
+                key: const Key('creator-link'),
+                borderRadius: BorderRadius.circular(24),
+                onTap: () {
+                  if (detail.author <= 0) {
+                    notice(context, '暂无作者主页');
+                    return;
+                  }
+                  openDetailRoute(
+                    _CreatorPage(
+                      api: widget.api,
+                      info: detail,
+                      current: v,
+                      buildWatch: (target, feed) => childWatch(target, feed),
+                    ),
+                  );
+                },
+                child: SizedBox(
+                  height: 48,
+                  child: Row(
+                    children: [
+                      avatar(detail.face),
+                      const SizedBox(width: 8),
+                      Flexible(
+                        child: Text(
+                          v.owner.isEmpty ? 'UP 主' : v.owner,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontWeight: FontWeight.bold),
+                        ),
+                      ),
+                      const Icon(Icons.chevron_right, size: 16),
+                    ],
+                  ),
+                ),
               ),
             ),
             detailAction(
@@ -992,10 +1034,23 @@ class _WatchState extends State<Watch> with WidgetsBindingObserver {
           Card(
             child: ListTile(
               title: const Text('热门评论'),
-              subtitle: Text(
-                discussion!.main.rows.first.message,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
+              subtitle: Builder(
+                builder: (context) {
+                  final reply = discussion!.main.rows.first;
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (reply.message.trim().isNotEmpty)
+                        Text(
+                          reply.message,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      if (reply.pictures.isNotEmpty)
+                        CommentPictures(reply.pictures, compact: true),
+                    ],
+                  );
+                },
               ),
               trailing: const Icon(Icons.chevron_right),
               onTap: showChat,
@@ -1040,23 +1095,18 @@ class _WatchState extends State<Watch> with WidgetsBindingObserver {
           height: 48,
           child: Row(
             children: [
-              for (final tab in [false, true])
-                TextButton(
-                  onPressed: () => setState(() => showComments = tab),
-                  style: TextButton.styleFrom(
-                    foregroundColor: tab == showComments
-                        ? colors.primary
-                        : colors.onSurfaceVariant,
-                  ),
-                  child: Text(
-                    tab ? '评论 ${info!.comments}' : '简介',
-                    style: TextStyle(
-                      fontWeight: tab == showComments
-                          ? FontWeight.bold
-                          : FontWeight.normal,
-                    ),
-                  ),
-                ),
+              TabBar(
+                controller: detailTabs,
+                isScrollable: true,
+                tabAlignment: TabAlignment.start,
+                dividerColor: Colors.transparent,
+                labelColor: colors.primary,
+                unselectedLabelColor: colors.onSurfaceVariant,
+                tabs: [
+                  const Tab(text: '简介'),
+                  Tab(text: '评论 ${info!.comments}'),
+                ],
+              ),
               if (urls != null)
                 Expanded(
                   child: Padding(
@@ -1076,9 +1126,10 @@ class _WatchState extends State<Watch> with WidgetsBindingObserver {
         ),
         const Divider(height: 1),
         Expanded(
-          child: showComments
-              ? Comments(discussion!, jump)
-              : body(info!, selected!),
+          child: TabBarView(
+            controller: detailTabs,
+            children: [body(info!, selected!), Comments(discussion!, jump)],
+          ),
         ),
       ],
     );

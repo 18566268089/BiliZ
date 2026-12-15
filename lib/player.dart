@@ -161,6 +161,9 @@ class BiliPlayer extends BaseAudioHandler with QueueHandler, SeekHandler {
     album: _queueName,
     duration: mediaDuration(video.durationSeconds),
     artUri: mediaArtworkUri(video.cover),
+    artHeaders: const {'Referer': 'https://www.bilibili.com/'},
+    displayTitle: mediaLine(video.label),
+    displaySubtitle: mediaLine(video.owner).isEmpty ? _queueName : mediaLine(video.owner),
   );
 
   void refreshQueue() {
@@ -240,9 +243,9 @@ class BiliPlayer extends BaseAudioHandler with QueueHandler, SeekHandler {
           MediaControl.skipToPrevious,
           presentation.playing ? MediaControl.pause : MediaControl.play,
           MediaControl.skipToNext,
-          MediaControl.stop,
         ],
         systemActions: {
+          MediaAction.stop,
           if (mediaItem.value?.duration != null && !starting && !_failed) ...{
             MediaAction.seek,
             MediaAction.seekForward,

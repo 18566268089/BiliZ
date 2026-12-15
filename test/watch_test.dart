@@ -86,8 +86,32 @@ class _PortraitApi extends _Api {
   @override
   Future<Creator> creator(int mid) async => (fans: 53, bio: '你好', face: '');
   @override
-  Future<Works> works(int mid, int page) async =>
-      (total: 2, dates: [10, 9], videos: [video, third]);
+  Future<Works> works(int mid, int page, {bool popular = false}) async {
+    if (!popular) {
+      return (total: 2, dates: [10, 9], views: [1, 2], videos: [video, third]);
+    }
+    if (page == 1) {
+      return (
+        total: 60,
+        dates: List.filled(30, 1),
+        views: List.generate(30, (i) => 100 - i),
+        videos: List.generate(
+          30,
+          (i) => Video(bvid: 'BVhot$i', title: '热门投稿$i'),
+        ),
+      );
+    }
+    return (
+      total: 60,
+      dates: List.filled(30, 1),
+      views: List.generate(30, (i) => 50 - i),
+      videos: List.generate(
+        30,
+        (i) => i == 17 ? video : Video(bvid: 'BVb$i', title: '其他投稿$i'),
+      ),
+    );
+  }
+
   @override
   Future<FolderMembership> membership(int aid) async => (
     folders: [
@@ -394,6 +418,47 @@ void main() {
     await tester.tap(find.byTooltip('视频详情'));
     await tester.pumpAndSettle();
     expect(find.text('测试简介正文'), findsNothing);
+    await tester.drag(find.byType(TabBarView), const Offset(-360, 0));
+    await tester.pumpAndSettle();
+    expect(find.text('最新'), findsOneWidget);
+    await tester.drag(find.byType(TabBarView), const Offset(360, 0));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('海岸来信'));
+    await tester.pumpAndSettle();
+    expect(find.text('53 粉丝'), findsOneWidget);
+    expect(find.text('作品集 · 2'), findsOneWidget);
+    await tester.tap(find.text('热门视频'));
+    await tester.pumpAndSettle();
+    expect(find.text('热门投稿0'), findsOneWidget);
+    await tester.tap(find.byTooltip('定位当前视频'));
+    await tester.pumpAndSettle();
+    expect(find.text('当前视频').hitTestable(), findsOneWidget);
+    await tester.fling(
+      find.byType(CustomScrollView).first,
+      const Offset(0, 2400),
+      5000,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('最新发布'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('作者作品'));
+    await tester.pumpAndSettle();
+    expect(find.text('视频详情'), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('作者主页'), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.descendant(
+        of: find.byKey(const Key('creator-link')),
+        matching: find.byType(CircleAvatar),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('你好'), findsOneWidget);
+    await tester.tap(find.text('当前视频'));
+    await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('展开简介'));
     await tester.pumpAndSettle();
     expect(find.text('测试简介正文'), findsOneWidget);
@@ -422,7 +487,7 @@ void main() {
     final before = tester.getTopLeft(find.text('相关推荐'));
     await tester.tap(find.text('下一条推荐'));
     await tester.pumpAndSettle();
-    expect(playing, isFalse);
+    expect(playing, isTrue);
     expect(find.textContaining('下一条推荐'), findsOneWidget);
     expect(find.text('暂无相关推荐'), findsOneWidget);
     await tester.binding.handlePopRoute();

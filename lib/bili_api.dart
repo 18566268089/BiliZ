@@ -8,6 +8,10 @@ import 'models.dart';
 import 'community_data.dart';
 
 class BiliApi {
+  BiliApi({HttpClientAdapter? adapter}) {
+    if (adapter != null) _http.httpClientAdapter = adapter;
+  }
+
   final _http = Dio(
     BaseOptions(
       connectTimeout: const Duration(seconds: 15),
@@ -258,17 +262,45 @@ class BiliApi {
     if (uid == null || csrf == null) {
       throw const BiliException('请在收藏页重新登录 B 站后再操作');
     }
+    final session = _cookie;
+    final bullet = path == 'v2/dm/post';
+    final query = bullet
+        ? await _signedQuery({'web_location': 1315873, 'csrf': csrf})
+        : null;
+    if (session != _cookie || uid == null) {
+      throw const BiliException('登录状态已变化，请重新确认账号');
+    }
     final response = await _http.post<Map<String, dynamic>>(
       'https://api.bilibili.com/x/$path',
+      queryParameters: query,
       data: {...fields, 'csrf': csrf},
       options: Options(
         contentType: Headers.formUrlEncodedContentType,
         followRedirects: false,
-        headers: {'Cookie': _cookie, 'Origin': 'https://www.bilibili.com'},
+        headers: {
+          'Cookie': session,
+          'Origin': 'https://www.bilibili.com',
+          if (bullet)
+            'Referer': 'https://www.bilibili.com/video/av${fields['aid']}/',
+        },
       ),
     );
     final body = response.data;
     if (body?['code'] != 0) {
+      if (bullet) {
+        final code = body?['code'];
+        final message = switch (code) {
+          -101 || -111 => '登录凭据失效，请在收藏页重新登录 B 站',
+          -352 || -412 => '请先在 B 站完成安全验证',
+          36703 => '发送过快，请稍后再试',
+          36705 => '账号等级不足，暂时无法发送弹幕',
+          36711 => '该视频禁止发送弹幕',
+          36712 => '当前账号发送弹幕最多 20 字',
+          36714 => '弹幕时间无效，请调整播放位置后重试',
+          _ => body?['message']?.toString() ?? '弹幕接口返回异常',
+        };
+        throw BiliException(code == null ? message : '$message（$code）');
+      }
       throw BiliException(body?['message']?.toString() ?? '操作未成功');
     }
     return body?['data'] is Map ? body!['data'] as Map : {};
@@ -298,19 +330,34 @@ class BiliApi {
   }
 
   Future<void> sendBullet(int aid, int cid, int ms, String text) async {
-    await _post('v2/dm/post', {
-      'type': 1,
-      'oid': cid,
-      'pid': aid,
-      'msg': text,
-      'progress': ms,
-      'color': 16777215,
-      'fontsize': 25,
-      'mode': 1,
-      'pool': 0,
-      'plat': 1,
-      'rnd': DateTime.now().microsecondsSinceEpoch,
-    });
+    if (aid <= 0 || cid <= 0) {
+      throw const BiliException('视频信息不完整，请重新打开视频');
+    }
+    try {
+      await _post('v2/dm/post', {
+        'type': 1,
+        'oid': cid,
+        'aid': aid,
+        'msg': text,
+        'progress': ms < 0 ? 0 : ms,
+        'color': 16777215,
+        'fontsize': 25,
+        'mode': 1,
+        'pool': 0,
+        'plat': 1,
+        'rnd': DateTime.now().microsecondsSinceEpoch,
+      });
+    } on DioException catch (e) {
+      // Do not expose request URLs, session credentials or the draft in errors.
+      final status = e.response?.statusCode;
+      throw BiliException(switch (status) {
+        401 => '登录已失效，请重新登录 B 站',
+        403 || 412 => 'B 站拒绝了请求，请检查登录状态或完成验证（HTTP $status）',
+        429 => '请求过于频繁，请稍后再试（HTTP 429）',
+        null => '未收到有效响应，发送结果未知，请检查网络后确认',
+        _ => '弹幕请求异常（HTTP $status），请稍后再试',
+      });
+    }
   }
 
   Future<List<Video>> parts(Video video) async => (await detail(video)).parts;
@@ -333,12 +380,12 @@ class BiliApi {
     );
   }
 
-  Future<Works> works(int mid, int page) async {
+  Future<Works> works(int mid, int page, {bool popular = false}) async {
     final data = await _signed('space/wbi/arc/search', {
       'mid': mid,
       'pn': page,
       'ps': 30,
-      'order': 'pubdate',
+      'order': popular ? 'click' : 'pubdate',
       'tid': 0,
       'keyword': '',
       'platform': 'web',
@@ -434,19 +481,26 @@ class BiliApi {
   Future<Map<String, dynamic>> _signed(
     String path,
     Map<String, dynamic> params,
-  ) async {
+  ) async =>
+      _get('https://api.bilibili.com/x/$path', await _signedQuery(params));
+
+  Future<Map<String, dynamic>> _signedQuery(Map<String, dynamic> params) async {
     final nav = await _get(
       'https://api.bilibili.com/x/web-interface/nav',
       null,
       null,
       true,
     );
-    final images = nav['wbi_img'] as Map;
+    final images = nav['wbi_img'];
+    if (images is! Map ||
+        images['img_url'] is! String ||
+        images['sub_url'] is! String) {
+      throw const BiliException('未获取到 B 站签名参数，请稍后重试');
+    }
     String stem(String url) =>
-        Uri.parse(url).pathSegments.last.split('.').first;
-    final raw =
-        stem(images['img_url'] as String) + stem(images['sub_url'] as String);
-    return _get('https://api.bilibili.com/x/$path', signWbi(params, raw));
+        Uri.tryParse(url)?.path.split('/').last.split('.').first ?? '';
+    final raw = stem(images['img_url']) + stem(images['sub_url']);
+    return signWbi(params, raw);
   }
 
   Future<Map<String, dynamic>> _playData(Video video) {
@@ -475,16 +529,23 @@ typedef Feed = ({List<VideoCard> items, bool popular});
 typedef SearchPage = ({List<VideoCard> items, bool more});
 typedef Creator = ({int fans, String bio, String face});
 typedef FolderMembership = ({List<FavoriteFolder> folders, Set<int> selected});
-typedef Works = ({int total, List<Video> videos, List<int> dates});
+typedef Works = ({
+  int total,
+  List<Video> videos,
+  List<int> dates,
+  List<int> views,
+});
 Works parseWorks(Map data, int mid) {
   final rows = (data['list']?['vlist'] as List? ?? []).whereType<Map>().where(
     (m) => m['mid'] == null || _number(m['mid']) == mid,
   );
   final dates = {for (final row in rows) row['bvid']: _number(row['created'])};
-  final videos = parseCards(rows.toList()).map((v) => v.video).toList();
+  final cards = parseCards(rows.toList());
+  final videos = cards.map((v) => v.video).toList();
   return (
     total: _number(data['page']?['count']),
     videos: videos,
+    views: [for (final card in cards) card.views],
     dates: [for (final v in videos) dates[v.bvid] ?? 0],
   );
 }

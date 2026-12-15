@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'community_data.dart';
+import 'comment_pictures.dart';
 import 'bili_api.dart';
 import 'models.dart';
 
@@ -393,7 +394,8 @@ class Comments extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 5),
-                TimedText(r.message, jump),
+                if (r.message.trim().isNotEmpty) TimedText(r.message, jump),
+                if (r.pictures.isNotEmpty) CommentPictures(r.pictures),
                 InkWell(
                   onTap: () => d.write(context, r),
                   child: Padding(
@@ -422,7 +424,7 @@ class Comments extends StatelessWidget {
                         children: [
                           if (r.children.isNotEmpty)
                             Text(
-                              '${r.children.first.user}  ${r.children.first.message}',
+                              '${r.children.first.user}  ${r.children.first.preview}',
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(fontSize: 13),

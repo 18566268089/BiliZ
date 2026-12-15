@@ -16,7 +16,8 @@ extension _PortraitActions on _WatchState {
     if (!portrait) {
       loadRelated();
     }
-    settingsOpen = side = showComments = false;
+    settingsOpen = side = false;
+    detailTabs.index = 0;
     controls = true;
     expanded = false;
     if (portrait) {
@@ -205,7 +206,8 @@ extension _PortraitActions on _WatchState {
       discussion!.load();
     }
     expanded = false;
-    settingsOpen = side = showComments = false;
+    settingsOpen = side = false;
+    detailTabs.index = 0;
     updateFavorite();
     await start(at, play);
   }

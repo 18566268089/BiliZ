@@ -264,7 +264,7 @@ class SettingsPage extends StatelessWidget {
                       onClear: (refresh) => clearImages(context, refresh),
                     ),
                   ]),
-                  section('诊断 · Bili听 $versionName', [
+                  section('诊断 · BiliZ $versionName', [
                     ListTile(
                       leading: const Icon(Icons.monitor_heart_outlined),
                       title: const Text('通知栏播放器诊断'),

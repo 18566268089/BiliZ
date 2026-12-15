@@ -745,6 +745,7 @@ class _MediaItemCopyWith extends MediaItemCopyWith {
         duration:
             duration == _fakeNull ? value.duration : duration as Duration?,
         artUri: artUri == _fakeNull ? value.artUri : artUri as Uri?,
+        artHeaders: artUri == _fakeNull || artUri == value.artUri ? value.artHeaders : null,
         playable: playable == _fakeNull ? value.playable : playable as bool?,
         displayTitle: displayTitle == _fakeNull
             ? value.displayTitle

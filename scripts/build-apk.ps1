@@ -1,5 +1,5 @@
 param([ValidateSet('aliyun', 'official')][string]$Repositories = 'aliyun')
-Write-Host '[BiliVideo build-apk r6 - Android dependency compatibility preflight]'
+Write-Host '[BiliZ build-apk r6 - Android dependency compatibility preflight]'
 Write-Host "Script: $PSCommandPath"
 Write-Host ('Started: ' + (Get-Date -Format 'yyyy-MM-dd HH:mm:ss'))
 . (Join-Path $PSScriptRoot 'env.ps1') -ForBuild
@@ -14,7 +14,7 @@ if (-not $flutter) { throw 'Flutter not found. Run setup-android.cmd first.' }
 Push-Location $projectRoot
 try {
     & (Join-Path $PSScriptRoot 'init-project.ps1') -HostOnly
-    Write-Host "Building BiliVideo using JDK: $javaRoot"
+    Write-Host "Building BiliZ using JDK: $javaRoot"
     Write-Host "Android SDK: $sdkRoot"
     if (-not (Test-Path -LiteralPath (Join-Path $sdkRoot 'platforms\android-36\android.jar'))) {
         throw 'Flutter 3.50 requires Android SDK 36. Run setup-build.cmd to install build packages only (no emulator or system image).'
@@ -50,7 +50,7 @@ try {
     if ($LASTEXITCODE -ne 0 -or $packageLine -notmatch "versionName='([0-9A-Za-z][0-9A-Za-z.+_-]*)'") {
         throw 'Cannot read a valid versionName from the built APK.'
     }
-    $outputApk = Join-Path $dist "BiliVideo-v$($Matches[1])-debug.apk"
+    $outputApk = Join-Path $dist "BiliZ-v$($Matches[1])-debug.apk"
     Copy-Item -LiteralPath $apk -Destination $outputApk -Force
     $latest = Join-Path $dist 'latest'
     New-Item -ItemType Directory -Path $latest -Force | Out-Null
@@ -59,7 +59,7 @@ try {
     if ((Get-FileHash -LiteralPath $current).Hash -ne (Get-FileHash -LiteralPath $outputApk).Hash) {
         throw 'Latest APK copy verification failed.'
     }
-    foreach ($previous in Get-ChildItem -LiteralPath $latest -File -Filter 'BiliVideo-v*-debug.apk') {
+    foreach ($previous in Get-ChildItem -LiteralPath $latest -File -Filter '*-debug.apk' | Where-Object { $_.Name -match '^Bili(?:Video|Z)-v[0-9A-Za-z.+_-]+-debug[.]apk$' }) {
         if ($previous.FullName -eq $current) { continue }
         $original = Join-Path $dist $previous.Name
         if ((Test-Path -LiteralPath $original) -and

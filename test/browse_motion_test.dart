@@ -67,9 +67,10 @@ void main() {
         InMemorySharedPreferencesAsync.withData({
           'playlist_library_v1': library.encode(),
         });
+    final audio = _Player();
     await tester.pumpWidget(
       MaterialApp(
-        home: Home(api: _Api(), player: _Player()),
+        home: Home(api: _Api(), player: audio),
       ),
     );
     await tester.pumpAndSettle();
@@ -81,6 +82,13 @@ void main() {
       await tester.pumpAndSettle();
     }
 
+    final homeHeight = tester.getSize(find.byType(BrowseTabs)).height;
+    audio.mediaItem.add(const MediaItem(id: 'demo', title: '测试播放'));
+    await tester.pumpAndSettle();
+    expect(find.byType(MiniPlayer), findsNothing);
+    expect(tester.getSize(find.byType(BrowseTabs)).height, homeHeight);
+    audio.mediaItem.add(null);
+    await tester.pumpAndSettle();
     await tester.tap(find.text('收藏').last);
     await tester.pumpAndSettle();
     await checkCover('示例收藏夹');

@@ -19,6 +19,7 @@ try {
     $drawable = Join-Path $projectRoot 'android\app\src\main\res\drawable'
     New-Item -ItemType Directory -Force -Path $drawable | Out-Null
     Copy-Item -LiteralPath (Join-Path $projectRoot 'platform-config\ic_stat_bili_audio.xml') -Destination $drawable -Force
+    Copy-Item -Path (Join-Path $projectRoot 'platform-config/icons/*') -Destination (Join-Path $projectRoot 'android/app/src/main/res') -Recurse -Force
     $gradle = Join-Path $projectRoot 'android\app\build.gradle.kts'
     $original = Get-Content -LiteralPath $gradle -Raw -Encoding UTF8
     $content = $original -replace 'minSdk = flutter.minSdkVersion', 'minSdk = 24'

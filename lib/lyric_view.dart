@@ -528,7 +528,7 @@ class _ImportState extends State<ImportPage> {
               'artist_name': artist.text.trim(),
           },
           options: Options(
-            headers: {'User-Agent': 'BiliVideo/0.5.0 (Android)'},
+            headers: {'User-Agent': 'BiliZ/$versionName (Android)'},
           ),
           cancelToken: cancel,
         );

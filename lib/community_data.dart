@@ -3,18 +3,49 @@ import 'dart:typed_data';
 
 int number(dynamic v) => int.tryParse('$v') ?? 0;
 
+typedef ReplyPicture = ({String url, int width, int height});
+
+List<ReplyPicture> parsePictures(dynamic rows) {
+  if (rows is! List) return const [];
+  final pictures = <ReplyPicture>[];
+  for (final row in rows.whereType<Map>()) {
+    final src = row['img_src'];
+    if (src is! String) continue;
+    final raw = src.trim();
+    final uri = Uri.tryParse(raw.startsWith('//') ? 'https:$raw' : raw);
+    if (uri == null ||
+        !['http', 'https'].contains(uri.scheme) ||
+        !uri.host.endsWith('.hdslb.com') &&
+            !uri.host.endsWith('.biliimg.com') ||
+        uri.userInfo.isNotEmpty ||
+        uri.path.isEmpty) {
+      continue;
+    }
+    pictures.add((
+      url: uri.replace(scheme: 'https').toString(),
+      width: number(row['img_width']),
+      height: number(row['img_height']),
+    ));
+  }
+  return pictures;
+}
+
 class Reply {
   final int id, mid, count, time;
   final String user, face, message;
   int likes;
   bool liked;
   final List<Reply> children;
+  final List<ReplyPicture> pictures;
+  String get preview =>
+      pictures.isEmpty ? message : '${message.trim()} [图片]'.trim();
   Reply(Map m)
     : id = number(m['rpid']),
       mid = number(m['mid']),
       user = m['member']?['uname'] ?? '用户',
       face = m['member']?['avatar'] ?? '',
       message = m['content']?['message'] ?? '',
+      pictures = parsePictures(m['content']?['pictures']),
       time = number(m['ctime']),
       likes = number(m['like']),
       liked = m['action'] == 1,

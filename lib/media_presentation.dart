@@ -1,3 +1,5 @@
+String mediaLine(String value) => value.trim().replaceAll(RegExp(r'\s+'), ' ');
+
 /// Pure media metadata helpers used by both the app and Android media session.
 Uri? mediaArtworkUri(String raw) {
   final value = raw.trim();

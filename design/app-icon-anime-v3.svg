@@ -1,0 +1,201 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" role="img" aria-labelledby="title desc">
+  <title id="title">Bili听 二次元应用图标 v3</title>
+  <desc id="desc">海盐蓝渐变背景上的二次元女孩头像：冰蓝色头发、猫耳白色耳机、闭眼微笑，周围有音符、星光与气泡。</desc>
+  <defs>
+    <clipPath id="clip"><rect width="1024" height="1024" rx="228"/></clipPath>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#EAF8FF"/>
+      <stop offset=".5" stop-color="#A2DBFF"/>
+      <stop offset="1" stop-color="#5AA8F2"/>
+    </linearGradient>
+    <radialGradient id="glow" cx=".5" cy=".36" r=".62">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity=".6"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="skin" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFEEE3"/>
+      <stop offset="1" stop-color="#FFD8C7"/>
+    </linearGradient>
+    <linearGradient id="hair" gradientUnits="userSpaceOnUse" x1="512" y1="190" x2="512" y2="640">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset=".35" stop-color="#E2F6FF"/>
+      <stop offset=".72" stop-color="#A9DCFF"/>
+      <stop offset="1" stop-color="#63AAEE"/>
+    </linearGradient>
+    <linearGradient id="hairBack" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#6AA8E6"/>
+      <stop offset="1" stop-color="#3B77C8"/>
+    </linearGradient>
+    <linearGradient id="cup" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset=".55" stop-color="#F1F9FF"/>
+      <stop offset="1" stop-color="#D6EBFF"/>
+    </linearGradient>
+    <linearGradient id="band" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#D6EBFF"/>
+    </linearGradient>
+    <linearGradient id="rose" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FF8FBC"/>
+      <stop offset="1" stop-color="#E24B8E"/>
+    </linearGradient>
+    <linearGradient id="outfit" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#EAF5FF"/>
+    </linearGradient>
+    <radialGradient id="blush">
+      <stop offset="0" stop-color="#FF6E96" stop-opacity=".62"/>
+      <stop offset="1" stop-color="#FF6E96" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="soft" x="-40%" y="-40%" width="180%" height="180%">
+      <feDropShadow dx="0" dy="7" stdDeviation="7" flood-color="#1E5AA8" flood-opacity=".35"/>
+    </filter>
+    <g id="note">
+      <ellipse cx="-18" cy="34" rx="24" ry="18" transform="rotate(-22 -18 34)" fill="#FFFFFF"/>
+      <path d="M 6 32 L 6 -44" stroke="#FFFFFF" stroke-width="11" stroke-linecap="round" fill="none"/>
+      <path d="M 6 -44 C 28 -36 44 -20 46 2 C 38 -14 24 -24 6 -26 Z" fill="#FFFFFF"/>
+    </g>
+    <path id="spark" d="M 0 -20 C 2 -6 6 -2 20 0 C 6 2 2 6 0 20 C -2 6 -6 2 -20 0 C -6 -2 -2 -6 0 -20 Z"/>
+    <path id="heart" d="M 0 9 C -18 -9 -23 -26 -9 -28 C -3 -28 0 -23 0 -18 C 0 -23 3 -28 9 -28 C 23 -26 18 -9 0 9 Z"/>
+  </defs>
+
+  <g clip-path="url(#clip)">
+    <!-- 背景 -->
+    <rect width="1024" height="1024" fill="url(#bg)"/>
+    <rect width="1024" height="1024" fill="url(#glow)"/>
+    <circle cx="512" cy="560" r="420" fill="none" stroke="#FFFFFF" stroke-opacity=".3" stroke-width="28"/>
+    <circle cx="512" cy="560" r="466" fill="none" stroke="#FFFFFF" stroke-opacity=".18" stroke-width="6"/>
+    <ellipse cx="512" cy="1032" rx="640" ry="210" fill="#FFFFFF" opacity=".16"/>
+    <g fill="#FFFFFF" opacity=".4">
+      <circle cx="82" cy="84" r="8"/><circle cx="130" cy="84" r="7"/><circle cx="178" cy="84" r="6"/>
+      <circle cx="82" cy="132" r="7"/><circle cx="130" cy="132" r="6"/><circle cx="178" cy="132" r="5"/>
+      <circle cx="82" cy="180" r="6"/><circle cx="130" cy="180" r="5"/><circle cx="178" cy="180" r="4"/>
+    </g>
+    <g fill="none" stroke="#FFFFFF" opacity=".55">
+      <circle cx="900" cy="300" r="18" stroke-width="5"/>
+      <circle cx="940" cy="220" r="8" stroke-width="4"/>
+      <circle cx="136" cy="590" r="12" stroke-width="4"/>
+      <circle cx="96" cy="650" r="6" stroke-width="3"/>
+      <circle cx="860" cy="880" r="14" stroke-width="4"/>
+    </g>
+
+    <!-- 肩部与颈部 -->
+    <path d="M 238 1024 C 246 902 330 826 448 802 L 576 802 C 694 826 778 902 786 1024 Z" fill="url(#outfit)"/>
+    <path d="M 238 1024 C 246 902 330 826 448 802 L 576 802 C 694 826 778 902 786 1024" fill="none" stroke="#A8D4F5" stroke-width="5" opacity=".75"/>
+    <rect x="468" y="674" width="88" height="150" rx="40" fill="#F6CDBD"/>
+    <ellipse cx="512" cy="704" rx="44" ry="18" fill="#E9AE9E" opacity=".7"/>
+    <path d="M 440 800 C 462 822 486 848 512 876 C 538 848 562 822 584 800 L 566 786 C 548 806 528 826 512 842 C 496 826 476 806 458 786 Z" fill="url(#rose)"/>
+    <path d="M 462 790 C 480 810 500 832 512 852 C 524 832 544 810 562 790" fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" opacity=".85"/>
+    <g transform="translate(512 906)">
+      <path d="M 0 0 C -18 -26 -56 -30 -66 -8 C -56 12 -20 16 0 0 Z" fill="#FFFFFF" stroke="#F5A9C8" stroke-width="4"/>
+      <path d="M 0 0 C 18 -26 56 -30 66 -8 C 56 12 20 16 0 0 Z" fill="#FFFFFF" stroke="#F5A9C8" stroke-width="4"/>
+      <circle cx="0" cy="0" r="14" fill="url(#rose)" stroke="#FFFFFF" stroke-width="4"/>
+    </g>
+
+    <!-- 后发 -->
+    <path d="M 512 182 C 356 182 238 300 232 484 C 228 604 246 704 300 778 C 320 806 356 796 366 752 C 346 700 334 636 338 572 L 686 572 C 690 636 678 700 658 752 C 668 796 704 806 724 778 C 778 704 796 604 792 484 C 786 300 668 182 512 182 Z" fill="url(#hairBack)"/>
+
+    <!-- 脸 -->
+    <path d="M 512 316 C 616 316 696 392 704 502 C 710 584 676 658 600 698 C 574 711 542 718 512 718 C 482 718 450 711 424 698 C 348 658 314 584 320 502 C 328 392 408 316 512 316 Z" fill="url(#skin)"/>
+
+    <!-- 眉毛 -->
+    <path d="M 360 444 C 386 428 420 424 448 436" stroke="#3F6DB5" stroke-width="10" stroke-linecap="round" fill="none" opacity=".95"/>
+    <path d="M 664 444 C 638 428 604 424 576 436" stroke="#3F6DB5" stroke-width="10" stroke-linecap="round" fill="none" opacity=".95"/>
+
+    <!-- 闭眼 -->
+    <g transform="translate(412 532)">
+      <path d="M -66 22 C -56 -18 -28 -38 0 -38 C 28 -38 56 -18 64 20" fill="none" stroke="#22385E" stroke-width="15" stroke-linecap="round"/>
+      <path d="M -66 22 C -78 26 -86 32 -92 40" fill="none" stroke="#22385E" stroke-width="10" stroke-linecap="round"/>
+    </g>
+    <g transform="translate(612 532)">
+      <path d="M 66 22 C 56 -18 28 -38 0 -38 C -28 -38 -56 -18 -64 20" fill="none" stroke="#22385E" stroke-width="15" stroke-linecap="round"/>
+      <path d="M 66 22 C 78 26 86 32 92 40" fill="none" stroke="#22385E" stroke-width="10" stroke-linecap="round"/>
+    </g>
+
+    <!-- 腮红 -->
+    <ellipse cx="352" cy="632" rx="56" ry="27" fill="url(#blush)"/>
+    <ellipse cx="672" cy="632" rx="56" ry="27" fill="url(#blush)"/>
+    <g stroke="#FFFFFF" stroke-width="4" stroke-linecap="round" opacity=".75">
+      <path d="M 334 624 l 10 10"/><path d="M 350 620 l 10 10"/><path d="M 366 624 l 10 10"/>
+      <path d="M 654 624 l 10 10"/><path d="M 670 620 l 10 10"/><path d="M 686 624 l 10 10"/>
+    </g>
+
+    <!-- 鼻子与嘴 -->
+    <path d="M 505 594 Q 512 601 519 594" fill="none" stroke="#E3908C" stroke-width="5" stroke-linecap="round"/>
+    <path d="M 470 642 C 490 656 534 656 554 642 C 551 676 534 692 512 692 C 490 692 473 676 470 642 Z" fill="#AA3159"/>
+    <ellipse cx="512" cy="676" rx="23" ry="10" fill="#FF93AE"/>
+    <path d="M 470 642 C 490 650 534 650 554 642" fill="none" stroke="#7C1F3F" stroke-width="4" stroke-linecap="round" opacity=".5"/>
+
+    <!-- 前发 -->
+    <path d="M 512 200 C 646 200 754 290 772 444 C 780 504 766 566 740 614 C 728 562 714 510 688 470 C 662 432 624 404 584 386 C 548 370 520 364 512 364 C 504 364 476 370 440 386 C 400 404 362 432 336 470 C 310 510 296 562 284 614 C 258 566 244 504 252 444 C 270 290 378 200 512 200 Z" fill="url(#hair)"/>
+    <path d="M 462 350 C 458 408 480 450 512 474 C 540 452 566 410 562 350 C 532 336 492 336 462 350 Z" fill="url(#hair)"/>
+    <path d="M 352 372 C 356 416 374 450 398 476 C 422 448 448 406 454 358 C 422 340 384 352 352 372 Z" fill="url(#hair)"/>
+    <path d="M 672 372 C 668 416 650 450 626 476 C 602 448 576 406 570 358 C 602 340 640 352 672 372 Z" fill="url(#hair)"/>
+    <path d="M 260 404 C 264 482 280 552 306 618 C 326 562 340 512 350 458 C 324 432 292 410 260 404 Z" fill="url(#hair)"/>
+    <path d="M 764 404 C 760 482 744 552 718 618 C 698 562 684 512 674 458 C 700 432 732 410 764 404 Z" fill="url(#hair)"/>
+    <path d="M 456 336 C 452 380 462 410 480 430 C 488 406 492 374 490 342 Z" fill="url(#hair)"/>
+    <path d="M 568 336 C 572 380 562 410 544 430 C 536 406 532 374 534 342 Z" fill="url(#hair)"/>
+    <path d="M 302 400 C 326 300 408 234 514 224 C 436 248 368 310 344 398 C 336 426 332 450 332 472 C 318 450 306 426 302 400 Z" fill="#FFFFFF" opacity=".65"/>
+    <g fill="none" stroke="#FFFFFF" stroke-linecap="round">
+      <path d="M 492 366 C 490 402 496 432 508 454" stroke-width="9" opacity=".95"/>
+      <path d="M 392 382 C 382 406 386 434 398 456" stroke-width="9" opacity=".95"/>
+      <path d="M 632 382 C 642 406 638 434 626 456" stroke-width="9" opacity=".95"/>
+      <path d="M 284 444 C 288 494 298 540 310 580" stroke-width="8" opacity=".75"/>
+      <path d="M 740 444 C 736 494 726 540 714 580" stroke-width="8" opacity=".75"/>
+      <path d="M 730 380 C 708 302 640 246 560 228" stroke-width="10" opacity=".55"/>
+    </g>
+
+    <!-- 猫耳耳机 -->
+    <g fill="#FFFFFF" stroke="#3F7FD8" stroke-width="7" stroke-linejoin="round">
+      <path d="M 356 252 C 336 182 322 122 330 88 C 360 106 404 146 438 192 Z"/>
+      <path d="M 668 252 C 688 182 702 122 694 88 C 664 106 620 146 586 192 Z"/>
+    </g>
+    <g fill="url(#rose)">
+      <path d="M 362 226 C 350 180 342 140 344 116 C 364 132 392 162 414 192 Z"/>
+      <path d="M 662 226 C 674 180 682 140 680 116 C 660 132 632 162 610 192 Z"/>
+    </g>
+    <path d="M 296 566 C 272 326 380 176 512 176 C 644 176 752 326 728 566" fill="none" stroke="#3F7FD8" stroke-width="76" stroke-linecap="round"/>
+    <path d="M 296 566 C 272 326 380 176 512 176 C 644 176 752 326 728 566" fill="none" stroke="url(#band)" stroke-width="62" stroke-linecap="round"/>
+    <path d="M 322 360 C 352 264 424 208 512 204" fill="none" stroke="#FFFFFF" stroke-width="14" stroke-linecap="round" opacity=".95"/>
+    <g transform="translate(292 574) rotate(-7)">
+      <rect x="-70" y="-98" width="140" height="196" rx="66" fill="url(#cup)" stroke="#3F7FD8" stroke-width="7"/>
+      <rect x="-70" y="-98" width="140" height="196" rx="66" fill="none" stroke="#FFFFFF" stroke-width="3" opacity=".75"/>
+      <ellipse cx="4" cy="0" rx="45" ry="62" fill="url(#rose)"/>
+      <ellipse cx="4" cy="0" rx="45" ry="62" fill="none" stroke="#FFFFFF" stroke-width="5" opacity=".65"/>
+      <path d="M -12 -22 L 22 0 L -12 22 Z" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="6" stroke-linejoin="round"/>
+      <path d="M -44 -46 C -40 -72 -22 -88 0 -90" fill="none" stroke="#FFFFFF" stroke-width="9" stroke-linecap="round" opacity=".85"/>
+    </g>
+    <g transform="translate(732 574) rotate(7)">
+      <rect x="-70" y="-98" width="140" height="196" rx="66" fill="url(#cup)" stroke="#3F7FD8" stroke-width="7"/>
+      <rect x="-70" y="-98" width="140" height="196" rx="66" fill="none" stroke="#FFFFFF" stroke-width="3" opacity=".75"/>
+      <ellipse cx="4" cy="0" rx="45" ry="62" fill="url(#rose)"/>
+      <ellipse cx="4" cy="0" rx="45" ry="62" fill="none" stroke="#FFFFFF" stroke-width="5" opacity=".65"/>
+      <g fill="#FFFFFF" transform="translate(0 2)">
+        <ellipse cx="-10" cy="26" rx="15" ry="11" transform="rotate(-22 -10 26)"/>
+        <path d="M 2 24 L 2 -28" stroke="#FFFFFF" stroke-width="8" stroke-linecap="round"/>
+        <path d="M 2 -28 C 20 -22 30 -6 30 14 C 26 2 16 -8 2 -12 Z"/>
+      </g>
+      <path d="M -44 -46 C -40 -72 -22 -88 0 -90" fill="none" stroke="#FFFFFF" stroke-width="9" stroke-linecap="round" opacity=".85"/>
+    </g>
+
+    <!-- 装饰：音符、星光、爱心 -->
+    <g filter="url(#soft)">
+      <use href="#note" transform="translate(842 280) rotate(8) scale(1.25)"/>
+      <use href="#note" transform="translate(188 330) rotate(-14) scale(.82)"/>
+    </g>
+    <use href="#heart" transform="translate(214 540) rotate(-12) scale(1.05)" fill="#FFFFFF" opacity=".9"/>
+    <use href="#heart" transform="translate(862 640) rotate(14) scale(.8)" fill="#FFB4D2" opacity=".95"/>
+    <g fill="#FFFFFF" opacity=".95">
+      <use href="#spark" transform="translate(262 232) scale(1.15)"/>
+      <use href="#spark" transform="translate(812 190) scale(.85)"/>
+      <use href="#spark" transform="translate(884 520) scale(1.05)"/>
+      <use href="#spark" transform="translate(176 660) scale(.75)"/>
+      <use href="#spark" transform="translate(780 780) scale(.9)"/>
+    </g>
+    <g fill="#FFE36E" opacity=".95">
+      <use href="#spark" transform="translate(860 420) scale(.6)"/>
+      <use href="#spark" transform="translate(156 410) scale(.55)"/>
+      <use href="#spark" transform="translate(700 232) scale(.6)"/>
+    </g>
+  </g>
+</svg>
