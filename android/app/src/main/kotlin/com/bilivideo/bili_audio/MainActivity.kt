@@ -130,12 +130,19 @@ class MainActivity : AudioServiceActivity() {
         }
         val card = cards.firstOrNull { it.extras.containsKey(Notification.EXTRA_MEDIA_SESSION) }
             ?: cards.firstOrNull()
+        val layout = card?.extras?.getString("biliz.layout")
         val token = card?.extras?.getParcelable<MediaSession.Token>(Notification.EXTRA_MEDIA_SESSION)
         val controller = if (token != null) MediaController(this, token)
             else mediaController?.takeIf { it.packageName == packageName }
         return AudioService.playbackDiagnostics() + mapOf(
             "twilight" to AudioService.twilightPreference(this),
-            "customCard" to (card?.extras?.getString("biliz.layout") == "twilight" && card?.bigContentView != null),
+            "singleCover" to (layout == "single-cover"),
+            "hasCover" to (card?.getLargeIcon() != null),
+            "customCard" to (layout == "sakura-media" || layout == "sakura-system-cover"),
+            "systemCover" to (layout == "sakura-system-cover"),
+            "template" to card?.extras?.getString(Notification.EXTRA_TEMPLATE)?.substringAfterLast('$'),
+            "customCompact" to (card?.contentView != null),
+            "customExpanded" to (card?.bigContentView != null),
             "permission" to (sdk < 33 || checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) ==
                 android.content.pm.PackageManager.PERMISSION_GRANTED),
             "device" to "${Build.MANUFACTURER} ${Build.MODEL} · Android ${Build.VERSION.RELEASE} (API $sdk)",

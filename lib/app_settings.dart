@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-const versionName = '0.9.10';
+const versionName = '0.9.15';
 
 class AppSettings extends ChangeNotifier {
   int palette = 0;

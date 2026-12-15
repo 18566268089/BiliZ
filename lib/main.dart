@@ -18,7 +18,7 @@ Future<void> main() async {
       androidNotificationIcon: 'drawable/ic_stat_bili_audio',
       androidNotificationClickStartsActivity: true,
       androidShowNotificationBadge: false,
-      notificationColor: Color(0xFFFFCFAB),
+      notificationColor: Color(0xFFE94A83),
       artDownscaleWidth: 448,
       artDownscaleHeight: 252,
       androidNotificationOngoing: false,

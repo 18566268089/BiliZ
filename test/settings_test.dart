@@ -19,6 +19,34 @@ class _Player extends BaseAudioHandler implements BiliPlayer {
 }
 
 void main() {
+  test('通知诊断按实际发布的卡片显示样式', () {
+    expect(mediaLayoutLabel({'cards': 0}), '尚未发布');
+    expect(mediaLayoutLabel({'customCard': true}), '樱花白 V4');
+    expect(
+      mediaLayoutLabel({
+        'systemCover': true,
+        'hasCover': true,
+        'customCard': true,
+      }),
+      '樱花白 V4 · 系统封面',
+    );
+    expect(
+      mediaLayoutLabel({'systemCover': true, 'hasCover': false}),
+      contains('未检测到大图'),
+    );
+    expect(
+      mediaLayoutLabel({
+        'singleCover': true,
+        'hasCover': true,
+        'twilight': true,
+      }),
+      '系统单封面',
+    );
+    expect(
+      mediaLayoutLabel({'singleCover': true, 'hasCover': false}),
+      contains('未检测到大图'),
+    );
+  });
   setUpAll(() {
     SharedPreferencesAsyncPlatform.instance =
         InMemorySharedPreferencesAsync.empty();

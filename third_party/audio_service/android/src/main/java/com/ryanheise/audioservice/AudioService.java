@@ -298,7 +298,7 @@ public class AudioService extends MediaBrowserServiceCompat {
                 }
             }
             if (bitmap == null) return null;
-            bitmap = TwilightArtwork.render(bitmap, getResources());
+            bitmap = TwilightArtwork.thumbnail(bitmap);
             artBitmapCache.put(artUriString, bitmap);
             return bitmap;
         } catch (Exception e) {
@@ -342,6 +342,14 @@ public class AudioService extends MediaBrowserServiceCompat {
     private int repeatMode;
     private int shuffleMode;
     private boolean notificationCreated;
+    // Per playback session. Resume, metadata and transport updates preserve the user's choice.
+    private boolean showPlayerDetails;
+
+    void setPlayerDetails(boolean show) {
+        if (!notificationCreated || mediaSession == null || !useTwilight()) return;
+        showPlayerDetails = show;
+        updateNotification();
+    }
     private final Handler handler = new Handler(Looper.getMainLooper());
     private VolumeProviderCompat volumeProvider;
 
@@ -413,6 +421,8 @@ public class AudioService extends MediaBrowserServiceCompat {
     }
 
     public void stop() {
+        showPlayerDetails = false;
+        progressHandler.removeCallbacks(progressTick);
         verifyHandler.removeCallbacksAndMessages(null);
         deactivateMediaSession();
         stopSelf();
@@ -420,6 +430,7 @@ public class AudioService extends MediaBrowserServiceCompat {
 
     @Override
     public void onDestroy() {
+        progressHandler.removeCallbacks(progressTick);
         verifyHandler.removeCallbacksAndMessages(null);
         super.onDestroy();
         if (listener != null) {
@@ -564,7 +575,7 @@ public class AudioService extends MediaBrowserServiceCompat {
 
     void setState(List<MediaControl> controls, long actionBits, int[] compactActionIndices, AudioProcessingState processingState, boolean playing, long position, long bufferedPosition, float speed, long updateTime, Integer errorCode, String errorMessage, int repeatMode, int shuffleMode, boolean captioningEnabled, Long queueIndex) {
         boolean notificationChanged = processingState != this.processingState || playing != this.playing;
-        if (notificationCreated && useTwilight()) {
+        if (notificationCreated && showPlayerDetails && useTwilight()) {
             PlaybackStateCompat previous = mediaSession.getController().getPlaybackState();
             if (previous != null) {
                 long expected = previous.getPosition();
@@ -684,14 +695,20 @@ public class AudioService extends MediaBrowserServiceCompat {
         }
     }
 
+    // OriginOS adds a separate launcher icon column around custom views.
+    // Supply artwork through the system slot on those devices.
+    private static final boolean SYSTEM_COVER_SLOT =
+            "vivo".equalsIgnoreCase(Build.MANUFACTURER) || "vivo".equalsIgnoreCase(Build.BRAND)
+            || "iQOO".equalsIgnoreCase(Build.MANUFACTURER) || "iQOO".equalsIgnoreCase(Build.BRAND)
+            || "V2307A".equalsIgnoreCase(Build.MODEL);
+    private static final String CARD_KEY = SYSTEM_COVER_SLOT ? "vivo_custom_card_v13" : "twilight";
+
     public static boolean twilightPreference(Context context) {
-        boolean vivo = "vivo".equalsIgnoreCase(Build.MANUFACTURER)
-                || "vivo".equalsIgnoreCase(Build.BRAND) || "iQOO".equalsIgnoreCase(Build.BRAND);
-        return context.getSharedPreferences("playback", MODE_PRIVATE).getBoolean("twilight", vivo);
+        return context.getSharedPreferences("playback", MODE_PRIVATE).getBoolean(CARD_KEY, true);
     }
 
     public static void setTwilight(Context context, boolean enabled) {
-        context.getSharedPreferences("playback", MODE_PRIVATE).edit().putBoolean("twilight", enabled).apply();
+        context.getSharedPreferences("playback", MODE_PRIVATE).edit().putBoolean(CARD_KEY, enabled).apply();
         AudioService s = instance;
         if (s != null && s.mediaSession != null) s.updateNotification();
     }
@@ -703,13 +720,37 @@ public class AudioService extends MediaBrowserServiceCompat {
                 android.Manifest.permission.POST_NOTIFICATIONS) == android.content.pm.PackageManager.PERMISSION_GRANTED);
     }
 
+    private final Handler progressHandler = new Handler(Looper.getMainLooper());
+    private final Runnable progressTick = () -> {
+        if (instance != this || !playing || !notificationCreated || mediaSession == null) return;
+        if (((PowerManager) getSystemService(POWER_SERVICE)).isInteractive()) {
+            updateNotification();
+        } else {
+            scheduleProgress();
+        }
+    };
+
+    private void scheduleProgress() {
+        progressHandler.removeCallbacks(progressTick);
+        if (playing && mediaSession != null && mediaMetadata != null
+                && mediaMetadata.getLong(MediaMetadataCompat.METADATA_KEY_DURATION) > 0) {
+            progressHandler.postDelayed(progressTick, 5000);
+        }
+    }
+
     private Notification buildNotification() {
+        progressHandler.removeCallbacks(progressTick);
         if (useTwilight()) {
             try {
                 NotificationCompat.Builder custom = getNotificationBuilder();
                 if (config.androidNotificationClickStartsActivity) custom.setContentIntent(contentIntent);
                 synchronized (this) {
-                    return TwilightNotification.build(this, custom, mediaSession, mediaMetadata, artBitmap, playing);
+                    Notification card = TwilightNotification.build(this, custom, mediaSession,
+                            mediaMetadata, artBitmap == null ? placeholder : artBitmap,
+                            SYSTEM_COVER_SLOT || !showPlayerDetails ? null : expandedCover(),
+                            playing, SYSTEM_COVER_SLOT, showPlayerDetails);
+                    if (showPlayerDetails) scheduleProgress();
+                    return card;
                 }
             } catch (RuntimeException ignored) {
                 // Keep the standard media notification available on incompatible firmware.
@@ -718,12 +759,26 @@ public class AudioService extends MediaBrowserServiceCompat {
         return buildSystemNotification();
     }
 
-    private Notification buildSystemNotification() {
+    // Keep transport actions available if SystemUI substitutes its own controls.
+    void addMediaActions(NotificationCompat.Builder builder, MediaStyle style) {
         int[] compactActionIndices = this.compactActionIndices;
         if (compactActionIndices == null) {
             compactActionIndices = new int[Math.min(MAX_COMPACT_ACTIONS, nativeActions.size())];
             for (int i = 0; i < compactActionIndices.length; i++) compactActionIndices[i] = i;
         }
+        for (NotificationCompat.Action action : nativeActions) {
+            builder.addAction(action);
+        }
+        int[] visible = new int[Math.min(MAX_COMPACT_ACTIONS, compactActionIndices.length)];
+        int count = 0;
+        for (int index : compactActionIndices) {
+            if (count == visible.length) break;
+            if (index >= 0 && index < nativeActions.size()) visible[count++] = index;
+        }
+        style.setShowActionsInCompactView(Arrays.copyOf(visible, count));
+    }
+
+    private Notification buildSystemNotification() {
         NotificationCompat.Builder builder = getNotificationBuilder();
         if (mediaMetadata != null) {
             MediaDescriptionCompat description = mediaMetadata.getDescription();
@@ -733,24 +788,19 @@ public class AudioService extends MediaBrowserServiceCompat {
                 builder.setContentText(description.getSubtitle());
             if (description.getDescription() != null)
                 builder.setSubText(description.getDescription());
-            synchronized (this) {
-                if (artBitmap != null)
-                    builder.setLargeIcon(artBitmap);
-            }
+        }
+        builder.getExtras().putString("biliz.layout", "single-cover");
+        synchronized (this) {
+            builder.setLargeIcon(artBitmap == null ? placeholder : artBitmap);
         }
         if (config.androidNotificationClickStartsActivity)
             builder.setContentIntent(mediaSession.getController().getSessionActivity());
         builder.setColorized(true);
         if (config.notificationColor != -1)
             builder.setColor(config.notificationColor);
-        for (NotificationCompat.Action action : nativeActions) {
-            builder.addAction(action);
-        }
         final MediaStyle style = new MediaStyle()
             .setMediaSession(mediaSession.getSessionToken());
-        if (Build.VERSION.SDK_INT < 33) {
-            style.setShowActionsInCompactView(compactActionIndices);
-        }
+        addMediaActions(builder, style);
         if (config.androidNotificationOngoing) {
             style.setShowCancelButton(true);
             style.setCancelButtonIntent(buildMediaButtonPendingIntent(PlaybackStateCompat.ACTION_STOP));
@@ -789,6 +839,8 @@ public class AudioService extends MediaBrowserServiceCompat {
     }
 
     public void handleDeleteNotification() {
+        showPlayerDetails = false;
+        progressHandler.removeCallbacks(progressTick);
         if (listener == null) return;
         listener.onClose();
     }
@@ -900,17 +952,24 @@ public class AudioService extends MediaBrowserServiceCompat {
      *  - https://developer.android.com/guide/topics/media-apps/working-with-a-media-session#album_artwork
      *  - https://9to5google.com/2020/08/02/android-11-lockscreen-art/
      */
-    private Bitmap fallbackArtwork;
+    private final Bitmap placeholder = TwilightArtwork.thumbnail(null);
+    private Bitmap mascot, expandedArt, expandedSource;
+
+    private synchronized Bitmap expandedCover() {
+        if (mascot == null) mascot = BitmapFactory.decodeResource(getResources(), R.drawable.biliz_mascot);
+        if (expandedSource != artBitmap || expandedArt == null) {
+            expandedSource = artBitmap;
+            expandedArt = TwilightArtwork.expanded(artBitmap == null ? placeholder : artBitmap, mascot);
+        }
+        return expandedArt;
+    }
 
     synchronized void setMetadata(MediaMetadataCompat mediaMetadata) {
         String source = mediaMetadata.getString("artCacheFile");
         String uri = mediaMetadata.getString(MediaMetadataCompat.METADATA_KEY_DISPLAY_ICON_URI);
         if (source == null && uri != null && uri.startsWith("content:")) source = uri;
         artBitmap = source == null ? null : loadArtBitmap(source, mediaMetadata.getString("loadThumbnailUri"));
-        if (artBitmap == null) {
-            if (fallbackArtwork == null) fallbackArtwork = TwilightArtwork.render(null, getResources());
-            artBitmap = fallbackArtwork;
-        }
+        if (artBitmap == null) artBitmap = placeholder;
         mediaMetadata = putArtToMetadata(mediaMetadata);
         this.mediaMetadata = mediaMetadata;
         mediaSession.setMetadata(mediaMetadata);

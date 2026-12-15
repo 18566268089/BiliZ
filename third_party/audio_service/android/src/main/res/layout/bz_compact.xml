@@ -1,23 +1,22 @@
-<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="match_parent" android:layout_height="48dp" android:background="#3A2949">
-    <ImageView android:id="@+id/bz_art" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="centerCrop" android:importantForAccessibility="no"/>
-    <FrameLayout android:layout_width="match_parent" android:layout_height="match_parent" android:background="@drawable/bz_shade"/>
-    <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent"
-        android:orientation="horizontal" android:gravity="center_vertical"
-        android:paddingStart="10dp" android:paddingEnd="4dp" android:paddingTop="0dp" android:paddingBottom="0dp">
-        <LinearLayout android:layout_width="0dp" android:layout_height="match_parent"
-            android:layout_weight="1" android:gravity="center_vertical" android:orientation="vertical">
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="48dp"
+    android:orientation="horizontal" android:gravity="center_vertical">
+    <ImageView android:id="@+id/bz_art" android:layout_width="42dp" android:layout_height="42dp"
+            android:layout_marginEnd="8dp" android:scaleType="fitCenter" android:contentDescription="打开播放器"/>
+        <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"
+            android:paddingEnd="3dp" android:gravity="center_vertical" android:orientation="vertical">
             <TextView android:id="@+id/bz_title" android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:textColor="#FFFFFFFF" android:textSize="14sp" android:textStyle="bold" android:maxLines="1" android:ellipsize="end"/>
+                android:textColor="@color/bz_ink" android:textSize="13sp" android:textStyle="bold" android:maxLines="1" android:ellipsize="end"/>
             <TextView android:id="@+id/bz_artist" android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:textColor="#FFF5E3EF" android:textSize="11sp" android:maxLines="1" android:ellipsize="end"/>
+                android:textColor="@color/bz_muted" android:textSize="11sp" android:maxLines="1" android:ellipsize="end"/>
         </LinearLayout>
-        
-        <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:gravity="center">
-            <ImageView android:id="@+id/bz_prev" android:layout_width="36dp" android:layout_height="36dp"
-            android:padding="7dp"  android:src="@drawable/bz_prev" android:contentDescription="上一首"/><ImageView android:id="@+id/bz_play" android:layout_width="36dp" android:layout_height="36dp"
-            android:padding="7dp" android:background="@drawable/bz_disc" android:src="@drawable/bz_play" android:contentDescription="播放"/><ImageView android:id="@+id/bz_next" android:layout_width="36dp" android:layout_height="36dp"
-            android:padding="7dp"  android:src="@drawable/bz_next" android:contentDescription="下一首"/>
-        </LinearLayout>
-    </LinearLayout>
-</FrameLayout>
+        <ImageView android:id="@+id/bz_prev" android:layout_width="38dp" android:layout_height="38dp"
+            android:padding="9dp" android:src="@drawable/bz_prev" android:contentDescription="上一首"/>
+        <ImageView android:id="@+id/bz_play" android:layout_width="38dp" android:layout_height="38dp"
+            android:padding="7dp" android:background="@drawable/bz_disc" android:src="@drawable/bz_play" android:contentDescription="播放"/>
+        <ImageView android:id="@+id/bz_next" android:layout_width="38dp" android:layout_height="38dp"
+            android:padding="9dp" android:src="@drawable/bz_next" android:contentDescription="下一首"/>
+        <ImageView android:id="@+id/bz_details" android:layout_width="34dp" android:layout_height="42dp"
+            android:padding="6dp" android:visibility="gone" android:src="@drawable/bz_expand"
+            android:contentDescription="展开播放器"/>
+</LinearLayout>

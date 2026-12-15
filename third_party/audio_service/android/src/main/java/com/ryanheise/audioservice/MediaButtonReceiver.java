@@ -6,8 +6,15 @@ import android.content.Intent;
 public class MediaButtonReceiver extends androidx.media.session.MediaButtonReceiver {
     public static final String ACTION_NOTIFICATION_DELETE = "com.ryanheise.audioservice.intent.action.ACTION_NOTIFICATION_DELETE";
 
+    static final String ACTION_DETAILS = "com.bilivideo.audio.PLAYER_DETAILS";
+
     @Override
     public void onReceive(Context context, Intent intent) {
+        if (intent != null && ACTION_DETAILS.equals(intent.getAction())) {
+            AudioService service = AudioService.instance;
+            if (service != null) service.setPlayerDetails(intent.getBooleanExtra("show", false));
+            return;
+        }
         if (intent != null
                 && ACTION_NOTIFICATION_DELETE.equals(intent.getAction())
                 && AudioService.instance != null) {

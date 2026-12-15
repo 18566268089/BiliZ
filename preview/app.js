@@ -102,6 +102,21 @@ function render() {
   updatePlay();
 }
 function formatClock(seconds) { return '0:' + String(Math.floor(seconds || 0)).padStart(2,'0'); }
+let shadeExpanded = false;
+const sampleCover = `<svg viewBox="0 0 130 130" aria-hidden="true"><linearGradient id="sky" x2=".25" y2="1"><stop stop-color="#8a66a7"/><stop offset=".57" stop-color="#ff9e9e"/><stop offset="1" stop-color="#ffe2ac"/></linearGradient>
+<clipPath id="cover"><rect width="130" height="130" rx="22"/></clipPath>
+<g id="art" clip-path="url(#cover)">
+<rect width="130" height="130" fill="url(#sky)"/><circle cx="41" cy="46" r="21" fill="#fff0cf"/>
+<path fill="#e88493" d="M0 73L26 56L49 70L85 50L130 63V92H0Z"/>
+<path fill="#935781" d="M0 84L21 70L49 83L90 66L130 86V130H0Z"/>
+<path fill="#4a3157" d="M0 104Q40 87 81 104L130 82V130H0Z"/>
+<g transform="translate(57 88) rotate(37)"><path d="M-7-36Q-23-36-18-18C-12-5-29-9-27 12C-24 38 24 38 27 12C29-9 12-5 18-18Q23-36 7-36Z" fill="#f5ac67" stroke="#522f49" stroke-width="4"/>
+<circle cy="-8" r="10" fill="#4f2940" stroke="#ffe4a8" stroke-width="2"/>
+<path d="M-4-19V-86L-7-90V-104H7V-90L4-86V-19M-11 11H11V16H-11Z" fill="#48263e"/>
+<path d="M-2-87V12M1-87V12" stroke="#fff3d7" stroke-width=".7"/></g>
+<path d="M0 4Q27 7 42 25M17 10L30 3" fill="none" stroke="#63395c" stroke-width="3"/>
+<g fill="#ffdeeb"><circle cx="7" cy="15" r="7"/><circle cx="20" cy="8" r="8"/><circle cx="33" cy="18" r="5"/><circle cx="39" cy="8" r="4"/><circle cx="50" cy="30" r="3"/><circle cx="114" cy="69" r="3"/><circle cx="18" cy="62" r="2"/><circle cx="94" cy="108" r="4"/></g></g>
+</svg>`;
 function renderShade() {
   if ($('notification-shade').hidden) return;
   const t = state.queue[state.index];
@@ -110,7 +125,14 @@ function renderShade() {
     return;
   }
   const glyph = path => `<svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="${path}"/></svg>`;
-  $('shade-media').innerHTML = `<article class="media-card"><div class="media-top"><span>♪ BiliZ</span><span>${audio.paused ? '已暂停' : '正在播放'}</span></div><button class="media-info" id="shade-open-app"><span><strong>${escape(t.label)}</strong><small>${escape(t.owner)}</small></span></button><div class="shade-progress"><input id="shade-seek" type="range" min="0" max="12" step=".1" value="${audio.currentTime || 0}" aria-label="通知栏播放进度"><div><span id="shade-time">${formatClock(audio.currentTime)}</span><span>0:12</span></div></div><div class="media-controls"><button id="shade-prev" aria-label="上一首">${glyph('M5 5h3v14H5z M19 5L9 12l10 7z')}</button><button id="shade-play" class="media-play" aria-label="${audio.paused ? '播放' : '暂停'}">${glyph(audio.paused ? 'M6 3l14 9-14 9z' : 'M5 4h5v16H5z M14 4h5v16h-5z')}</button><button id="shade-next"  aria-label="下一首">${glyph('M16 5h3v14h-3z M5 5l10 7-10 7z')}</button></div></article>`;
+  $('shade-media').innerHTML = `<article class="media-card${shadeExpanded ? '' : ' compact'}">
+    <button class="media-top" id="shade-toggle" aria-expanded="${shadeExpanded}" aria-label="${audio.paused ? '已暂停' : '正在播放'}，${shadeExpanded ? '收起' : '展开'}播放器"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 6l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <button class="media-info" id="shade-open-app"><span class="media-art">${sampleCover}${shadeExpanded ? '<i class="cover-badge"></i>' : ''}</span>
+      <span><strong>${escape(t.label)}</strong><small>${escape(t.owner)}</small></span></button>
+    <div class="shade-progress"><input id="shade-seek" type="range" min="0" max="12" step=".1" value="${audio.currentTime || 0}" aria-label="通知栏播放进度"><div><span id="shade-time">${formatClock(audio.currentTime)}</span><span>0:12</span></div></div>
+    <div class="media-controls"><button id="shade-prev" aria-label="上一首">${glyph('M5 5h3v14H5z M19 5L9 12l10 7z')}</button><button id="shade-play" class="media-play" aria-label="${audio.paused ? '播放' : '暂停'}">${glyph(audio.paused ? 'M6 3l14 9-14 9z' : 'M5 4h5v16H5z M14 4h5v16h-5z')}</button><button id="shade-next"  aria-label="下一首">${glyph('M16 5h3v14h-3z M5 5l10 7-10 7z')}</button></div>
+  </article>`;
+  $('shade-toggle').onclick = () => { shadeExpanded = !shadeExpanded; renderShade(); };
   $('shade-open-app').onclick = () => { $('notification-shade').hidden = true; state.tab = 'queue'; openScope('active'); };
   $('shade-prev').onclick = () => $('previous').click();
   $('shade-play').onclick = () => $('play').click();
@@ -122,7 +144,7 @@ function updatePlay() {
   $('play').setAttribute('aria-label', audio.paused ? '播放' : '暂停');
   renderShade();
 }
-$('show-notification').onclick = () => { $('notification-shade').hidden = false; renderShade(); };
+$('show-notification').onclick = () => { shadeExpanded = false; $('notification-shade').hidden = false; renderShade(); };
 $('close-notification').onclick = () => { $('notification-shade').hidden = true; };
 async function play(index) {
   if (index < 0 || index >= state.queue.length) return;

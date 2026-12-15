@@ -64,13 +64,12 @@ Future<void> showMediaStatus(BuildContext context, BiliPlayer player) async {
       hint,
       '',
       'BiliZ $versionName · ${m["device"]}',
-      '通知样式：${m["customCard"] == true
-          ? "暮色全景"
-          : m["cards"] == 0
-          ? "尚未发布"
-          : "系统模板"}',
+      '通知样式：${mediaLayoutLabel(m)}',
+      if (m['template'] != null) '系统通知模板：${m["template"]}',
+      if (m['customCard'] == true)
+        '自定义视图：收起${m["customCompact"] == true ? "有" : "无"} · 展开${m["customExpanded"] == true ? "有" : "无"}',
       if (twilight && (m['enabled'] == false || m['permission'] == false))
-        '开启通知权限后可使用暮色全景，当前回退至系统模板。',
+        '开启通知权限后可使用樱花白，当前回退至系统模板。',
       '通知权限：${m["permission"] == true ? "已授权或无需申请" : "未授权"}',
       '媒体服务：${m["service"] == true ? "已连接" : "未连接"}',
       '原生会话：${m["active"] == true ? "已激活" : "未激活"} · 播放=${m["nativePlaying"]}',
@@ -112,7 +111,7 @@ Future<void> showMediaStatus(BuildContext context, BiliPlayer player) async {
                     : () => update(() {
                         data = read(custom: !twilight);
                       }),
-                child: Text(twilight ? '切换系统样式' : '使用暮色全景'),
+                child: Text(twilight ? '使用系统单封面' : '使用樱花白 V4'),
               ),
               TextButton(
                 onPressed: report == null
@@ -166,4 +165,15 @@ Future<void> showMediaStatus(BuildContext context, BiliPlayer player) async {
       ),
     ),
   );
+}
+
+String mediaLayoutLabel(Map<dynamic, dynamic> m) {
+  if (m['cards'] == 0) return '尚未发布';
+  if (m['singleCover'] == true) {
+    return m['hasCover'] == true ? '系统单封面' : '系统单封面（未检测到大图）';
+  }
+  if (m['systemCover'] == true) {
+    return m['hasCover'] == true ? '樱花白 V4 · 系统封面' : '樱花白 V4（未检测到大图）';
+  }
+  return m['customCard'] == true ? '樱花白 V4' : '系统模板';
 }

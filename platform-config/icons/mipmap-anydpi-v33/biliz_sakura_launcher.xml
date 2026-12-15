@@ -1,0 +1,5 @@
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/biliz_sakura"/>
+    <foreground android:drawable="@drawable/biliz_foreground"/>
+    <monochrome android:drawable="@drawable/biliz_mono"/>
+</adaptive-icon>

@@ -65,6 +65,14 @@ test('preview layout switch, multi-select, notification controls share one playe
   assert.equal(element('audio').paused,false);
   element('show-notification').click();
   assert.match(element('shade-media').innerHTML,/正在播放/);
+  assert.doesNotMatch(element('shade-media').innerHTML,/cover-badge/);
+  assert.match(element('shade-media').innerHTML,/media-art/);
+  assert.match(element('shade-media').innerHTML,/aria-expanded="false"/);
+  assert.doesNotMatch(element('shade-media').innerHTML,/<b>BiliZ/);
+  assert.equal(element('shade-media').innerHTML.match(/class="media-art"/g).length, 1);
+  element('shade-toggle').click();
+  assert.match(element('shade-media').innerHTML,/cover-badge/);
+  assert.match(element('shade-media').innerHTML,/aria-expanded="true"/);
   element('shade-play').click();
   assert.equal(element('audio').paused,true);
   assert.match(element('shade-media').innerHTML,/已暂停/);
@@ -77,5 +85,9 @@ test('preview layout switch, multi-select, notification controls share one playe
   element('shade-seek').oninput();
   element('audio').emit('timeupdate');
   assert.equal(element('seek').value,'7');
+  assert.match(element('shade-media').innerHTML,/aria-expanded="true"/);
+  element('close-notification').click();
+  element('show-notification').click();
+  assert.match(element('shade-media').innerHTML,/aria-expanded="false"/);
   assert.deepEqual(JSON.parse(storage.get('bili-preview-layouts')), {groups:'grid',items:'grid'});
 });

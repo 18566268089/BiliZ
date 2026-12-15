@@ -5,9 +5,9 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <application android:label="BiliZ" android:name="${applicationName}"
-        android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher" android:allowBackup="false"
+        android:icon="@mipmap/biliz_sakura_launcher" android:roundIcon="@mipmap/biliz_sakura_launcher" android:allowBackup="false"
         android:networkSecurityConfig="@xml/network_security_config">
-        <activity android:name="com.bilivideo.bili_audio.MainActivity"
+        <activity android:name="com.bilivideo.bili_audio.MainActivity" android:icon="@mipmap/biliz_sakura_launcher"
             android:exported="true" android:launchMode="singleTop" android:taskAffinity=""
             android:theme="@style/LaunchTheme" android:hardwareAccelerated="true"
             android:windowSoftInputMode="adjustResize"
