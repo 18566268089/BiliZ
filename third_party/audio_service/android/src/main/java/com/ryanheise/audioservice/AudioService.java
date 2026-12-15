@@ -125,11 +125,11 @@ public class AudioService extends MediaBrowserServiceCompat {
     public static final String CUSTOM_ACTION_REWIND = "com.ryanheise.audioservice.action.REWIND";
     private static final String BROWSABLE_ROOT_ID = "root";
     private static final String RECENT_ROOT_ID = "recent";
-    // See the comment in onMediaButtonEvent to understand how the BYPASS keycodes work.
-    // We hijack KEYCODE_MUTE and KEYCODE_MEDIA_RECORD since the media session subsystem
-    // considers these keycodes relevant to media playback and will pass them on to us.
-    public static final int KEYCODE_BYPASS_PLAY = KeyEvent.KEYCODE_MUTE;
-    public static final int KEYCODE_BYPASS_PAUSE = KeyEvent.KEYCODE_MEDIA_RECORD;
+    // BiliVideo: Android 14 removed KEYCODE_MUTE from KeyEvent.isMediaSessionKey(),
+    // so notification play actions must use standard media keys. PlaybackStateCompat's
+    // ACTION_PLAY/ACTION_PAUSE map to KEYCODE_MEDIA_PLAY/PAUSE, which remain accepted.
+    public static final int KEYCODE_BYPASS_PLAY = KeyEvent.KEYCODE_MEDIA_PLAY;
+    public static final int KEYCODE_BYPASS_PAUSE = KeyEvent.KEYCODE_MEDIA_PAUSE;
     public static final int MAX_COMPACT_ACTIONS = 3;
     private static final long AUTO_ENABLED_ACTIONS = PlaybackStateCompat.ACTION_STOP
             | PlaybackStateCompat.ACTION_PAUSE
@@ -1134,19 +1134,12 @@ public class AudioService extends MediaBrowserServiceCompat {
                 case KeyEvent.KEYCODE_MEDIA_REWIND:
                     onRewind();
                     break;
-                // Android unfortunately reroutes media button clicks to
-                // KEYCODE_MEDIA_PLAY/PAUSE instead of the expected KEYCODE_HEADSETHOOK
-                // or KEYCODE_MEDIA_PLAY_PAUSE. As a result, we can't genuinely tell if
-                // onMediaButtonEvent was called because a media button was actually
-                // pressed or because a PLAY/PAUSE action was pressed instead! To get
-                // around this, we make PLAY and PAUSE actions use different keycodes:
-                // KEYCODE_BYPASS_PLAY/PAUSE. Now if we get KEYCODE_MEDIA_PLAY/PUASE
-                // we know it is actually a media button press.
+                // Android may reroute media button clicks to KEYCODE_MEDIA_PLAY/PAUSE
+                // instead of the expected KEYCODE_MEDIA_PLAY_PAUSE or KEYCODE_HEADSETHOOK.
+                // Those directional keys are handled above; only the explicit play/pause
+                // toggle and next/previous keys remain single-click actions.
                 case KeyEvent.KEYCODE_MEDIA_NEXT:
                 case KeyEvent.KEYCODE_MEDIA_PREVIOUS:
-                case KeyEvent.KEYCODE_MEDIA_PLAY:
-                case KeyEvent.KEYCODE_MEDIA_PAUSE:
-                    // These are the "genuine" media button click events
                 case KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE:
                 case KeyEvent.KEYCODE_HEADSETHOOK:
                     listener.onClick(eventToButton(event));
