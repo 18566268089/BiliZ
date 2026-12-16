@@ -13,6 +13,8 @@ import 'player.dart';
 import 'ui_components.dart';
 
 import 'portrait_feed.dart';
+import 'portrait_profile.dart';
+import 'portrait_profile_sheet.dart';
 part 'creator_page.dart';
 part 'portrait_actions.dart';
 part 'portrait_controls.dart';
@@ -191,6 +193,7 @@ class _WatchState extends State<Watch>
   StreamSubscription<bool>? audio;
   bool playing = false, buffering = false, controls = true;
   int ms = 0, duration = 0;
+  bool watchRecorded = false;
   double? dragging;
   int generation = 0;
   @override
@@ -228,6 +231,7 @@ class _WatchState extends State<Watch>
 
   @override
   void dispose() {
+    recordCurrentWatch();
     WidgetsBinding.instance.removeObserver(this);
     audio?.cancel();
     detailTabs.dispose();
@@ -452,6 +456,7 @@ class _WatchState extends State<Watch>
       return;
     }
     if (mounted) {
+      unawaited(portraitProfile.recordAction(selected!, 2.0));
       Navigator.pop<Transfer>(context, (
         video: selected!,
         position: Duration(milliseconds: at),
@@ -489,6 +494,7 @@ class _WatchState extends State<Watch>
     setState(() => saving = true);
     try {
       await widget.add(selected!);
+      unawaited(portraitProfile.recordAction(selected!, 2.5));
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(
@@ -955,6 +961,10 @@ class _WatchState extends State<Watch>
                       api: widget.api,
                       info: detail,
                       current: v,
+                      showLocate:
+                          playing &&
+                          urls != null &&
+                          info?.author == detail.author,
                       buildWatch: (target, feed) => childWatch(target, feed),
                     ),
                   );

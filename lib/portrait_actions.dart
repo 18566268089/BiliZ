@@ -1,6 +1,26 @@
 part of 'watch.dart';
 
 extension _PortraitActions on _WatchState {
+  void recordCurrentWatch() {
+    if (watchRecorded || urls == null || selected == null) return;
+    watchRecorded = true;
+    final totalMs = duration > 0
+        ? duration
+        : selected!.durationSeconds * 1000;
+    unawaited(
+      portraitProfile.recordWatch(
+        selected!,
+        watchedMs: ms,
+        durationMs: totalMs,
+      ),
+    );
+  }
+
+  Future<void> openProfileSheet() async {
+    if (navigating || busy || saving) return;
+    await showPortraitProfileSheet(context);
+  }
+
   void orientPortrait(bool enabled) {
     SystemChrome.setPreferredOrientations(
       enabled ? [DeviceOrientation.portraitUp] : [],
@@ -66,15 +86,15 @@ extension _PortraitActions on _WatchState {
     }
     final positive = velocity.abs() >= 350 ? velocity > 0 : dragDistance > 0;
     if (vertical) {
-      move(positive ? 1 : -1);
+      move(positive ? -1 : 1);
     } else if (!positive && author == null) {
-      enterAuthor();
+      enterAuthor(openSheet: true);
     } else if (positive && author != null) {
       exitAuthor();
     }
   }
 
-  void enterAuthor() {
+  void enterAuthor({bool openSheet = false}) {
     if (!portrait ||
         navigating ||
         busy ||
@@ -89,6 +109,7 @@ extension _PortraitActions on _WatchState {
     }
     final a = AuthorFeed(widget.api, selected!, info!, ms, playing);
     author = a;
+    unawaited(portraitProfile.recordAction(selected!, 1.5, addSeed: false));
     controls = true;
     locating = a.locate().then((_) => true, onError: (_) => false);
     locating!.then((ok) {
@@ -106,6 +127,9 @@ extension _PortraitActions on _WatchState {
       }
     }, onError: (_) {});
     redraw();
+    if (openSheet) {
+      unawaited(openWorks());
+    }
   }
 
   Future<void> exitAuthor() async {
@@ -186,6 +210,8 @@ extension _PortraitActions on _WatchState {
   }
 
   Future<void> switchTo(WatchInfo detail, Video part, int at, bool play) async {
+    recordCurrentWatch();
+    watchRecorded = false;
     final token = ++generation;
     timer?.cancel();
     boost(false);
@@ -328,6 +354,9 @@ extension _PortraitActions on _WatchState {
         return;
       }
       membership = (folders: data.folders, selected: picked);
+      if (picked.isNotEmpty && selected != null) {
+        unawaited(portraitProfile.recordAction(selected!, 3.0));
+      }
       notice(context, picked.isEmpty ? '已取消收藏' : '已更新 B 站收藏');
     } catch (e) {
       if (mounted) {
@@ -346,11 +375,21 @@ extension _PortraitActions on _WatchState {
     if (a == null || navigating || busy || saving) {
       return;
     }
+    final showLocate =
+        playing &&
+        urls != null &&
+        selected != null &&
+        info?.author == a.info.author;
     final chosen = await showModalBottomSheet<Video>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      builder: (_) => _WorksSheet(a, selected!.bvid),
+      builder: (_) => _WorksSheet(
+        a,
+        selected!.bvid,
+        published: info?.published ?? 0,
+        showLocate: showLocate,
+      ),
     );
     if (chosen == null ||
         !mounted ||
@@ -397,87 +436,290 @@ extension _PortraitActions on _WatchState {
 }
 
 class _WorksSheet extends StatefulWidget {
-  const _WorksSheet(this.a, this.current);
+  const _WorksSheet(
+    this.a,
+    this.current, {
+    this.published = 0,
+    this.showLocate = false,
+  });
   final AuthorFeed a;
   final String current;
+  final int published;
+  final bool showLocate;
   @override
   State<_WorksSheet> createState() => _WorksState();
 }
 
 class _WorksState extends State<_WorksSheet> {
-  int page = 0;
-  bool more = true, loading = false;
+  final scroll = ScrollController();
+  final pages = <int, Works>{};
+  int first = 1, page = 0, total = 0;
+  bool more = true, loading = false, locating = false;
   String? error;
   final items = <Video>[];
+  static const headerHeight = 48.0;
+  static const footerHeight = 96.0;
+  double get rowHeight =>
+      math.max(72.0, MediaQuery.textScalerOf(context).scale(14) * 3 + 24);
+
+  @override
+  void dispose() {
+    scroll.dispose();
+    super.dispose();
+  }
+
   @override
   void initState() {
     super.initState();
-    fetch();
+    loadWorks();
   }
 
-  Future<void> fetch() async {
+  Future<Works> fetchPage(int n) async =>
+      pages[n] ??= await widget.a.api.works(widget.a.info.author, n);
+
+  void display(int from, int to) {
+    first = from;
+    page = to;
+    final last = pages[to]!;
+    total = last.total;
+    more = page * 30 < total && last.videos.isNotEmpty;
+    final seen = <String>{};
+    items.clear();
+    for (int n = from; n <= to; n++) {
+      items.addAll(pages[n]!.videos.where((v) => seen.add(v.bvid)));
+    }
+  }
+
+  Future<void> loadWorks({bool earlier = false}) async {
+    if (loading || locating || (earlier ? first == 1 : !more)) return;
     setState(() {
       loading = true;
       error = null;
     });
     try {
-      final data = await widget.a.api.works(widget.a.info.author, page + 1);
-      page++;
-      items.addAll(data.videos);
-      more = page * 30 < data.total && data.videos.isNotEmpty;
+      await fetchPage(earlier ? first - 1 : page + 1);
+      if (!mounted) return;
+      display(earlier ? first - 1 : first, earlier ? page : page + 1);
     } catch (e) {
-      error = videoError(e);
+      if (mounted) {
+        if (earlier) {
+          notice(context, videoError(e));
+        } else {
+          error = videoError(e);
+        }
+      }
+    } finally {
+      if (mounted) setState(() => loading = false);
     }
-    if (mounted) {
-      setState(() => loading = false);
+  }
+
+  Future<int?> findPage() async {
+    int low = 1, high = (total + 29) ~/ 30;
+    final target = widget.published;
+    Future<bool> matches(int n) async {
+      final batch = await fetchPage(n);
+      return batch.videos.any((v) => v.bvid == widget.current);
+    }
+
+    while (low <= high && mounted) {
+      final mid = (low + high) ~/ 2;
+      if (await matches(mid)) return mid;
+      if (!mounted) return null;
+      final ranks = pages[mid]!.dates;
+      if (ranks.isEmpty || target <= 0 || ranks.last <= 0) break;
+      if (target < ranks.last) {
+        low = mid + 1;
+      } else if (target > ranks.first) {
+        high = mid - 1;
+      } else {
+        low = mid;
+        break;
+      }
+    }
+    for (final n in [low, low - 1, low + 1]) {
+      if (!mounted) return null;
+      if (n >= 1 && n <= (total + 29) ~/ 30 && await matches(n)) return n;
+    }
+    return null;
+  }
+
+  Future<void> locate() async {
+    if (loading || locating) return;
+    setState(() => locating = true);
+    try {
+      if (!items.any((v) => v.bvid == widget.current)) {
+        final n = await findPage();
+        if (!mounted) return;
+        if (n == null) {
+          notice(context, '未在作品集中找到该视频');
+          return;
+        }
+        setState(() {
+          error = null;
+          display(n, n);
+        });
+      }
+      await WidgetsBinding.instance.endOfFrame;
+      if (!mounted || !scroll.hasClients) return;
+      final index = items.indexWhere((v) => v.bvid == widget.current);
+      if (index < 0) return;
+      final position = scroll.position;
+      final topOffset = first > 1 ? headerHeight : 0.0;
+      final offset =
+          topOffset + (index + .5) * rowHeight - position.viewportDimension / 2;
+      await scroll.animateTo(
+        offset.clamp(0.0, position.maxScrollExtent).toDouble(),
+        duration: const Duration(milliseconds: 320),
+        curve: Curves.easeOutCubic,
+      );
+    } catch (e) {
+      if (mounted) notice(context, videoError(e));
+    } finally {
+      if (mounted) setState(() => locating = false);
     }
   }
 
   @override
-  Widget build(BuildContext context) => SafeArea(
-    child: SizedBox(
-      height: MediaQuery.sizeOf(context).height * .7,
-      child: Column(
-        children: [
-          ListTile(
-            title: Text('${widget.a.entry.owner} · 作品集'),
-            trailing: IconButton(
-              onPressed: () => Navigator.pop(context),
-              icon: const Icon(Icons.close),
-            ),
-          ),
-          Expanded(
-            child: ListView.builder(
-              itemCount: items.length + 1,
-              itemBuilder: (_, i) {
-                if (i == items.length) {
-                  return Center(
-                    child: loading
-                        ? const CircularProgressIndicator()
-                        : more
-                        ? TextButton(
-                            onPressed: fetch,
-                            child: Text(error == null ? '加载更多' : '$error · 重试'),
-                          )
-                        : const Text('已加载全部作品'),
-                  );
-                }
-                final v = items[i];
-                return ListTile(
-                  leading: Artwork(v.cover, width: 82, height: 48),
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return SafeArea(
+      child: SizedBox(
+        height: MediaQuery.sizeOf(context).height * .7,
+        child: Stack(
+          children: [
+            Column(
+              children: [
+                ListTile(
                   title: Text(
-                    v.title,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
+                    page == 0
+                        ? '${widget.a.entry.owner} · 作品集'
+                        : '${widget.a.entry.owner} · 作品集 ($total)',
                   ),
-                  selected: v.bvid == widget.current,
-                  onTap: () => Navigator.pop(context, v),
-                );
-              },
+                  trailing: IconButton(
+                    onPressed: () => Navigator.pop(context),
+                    icon: const Icon(Icons.close),
+                  ),
+                ),
+                Expanded(
+                  child: CustomScrollView(
+                    controller: scroll,
+                    slivers: [
+                      if (first > 1)
+                        SliverToBoxAdapter(
+                          child: SizedBox(
+                            height: headerHeight,
+                            child: Center(
+                              child: TextButton(
+                                onPressed: loading || locating
+                                    ? null
+                                    : () => loadWorks(earlier: true),
+                                child: const Text('加载上一页'),
+                              ),
+                            ),
+                          ),
+                        ),
+                      SliverFixedExtentList.builder(
+                        itemExtent: rowHeight,
+                        itemCount: items.length,
+                        itemBuilder: (_, i) {
+                          final v = items[i];
+                          final current = v.bvid == widget.current;
+                          return Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 12),
+                            child: Material(
+                              borderRadius: BorderRadius.circular(12),
+                              color: current
+                                  ? colors.primaryContainer
+                                  : Colors.transparent,
+                              child: InkWell(
+                                borderRadius: BorderRadius.circular(12),
+                                onTap: () => Navigator.pop(context, v),
+                                child: Row(
+                                  children: [
+                                    const SizedBox(width: 6),
+                                    Artwork(v.cover, width: 88, height: 52),
+                                    const SizedBox(width: 12),
+                                    Expanded(
+                                      child: Column(
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.center,
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            v.title,
+                                            maxLines: 2,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: const TextStyle(
+                                              fontWeight: FontWeight.w600,
+                                            ),
+                                          ),
+                                          if (current)
+                                            Text(
+                                              '当前视频',
+                                              style: TextStyle(
+                                                color: colors.primary,
+                                                fontSize: 12,
+                                              ),
+                                            ),
+                                        ],
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                      SliverToBoxAdapter(
+                        child: SizedBox(
+                          height: footerHeight,
+                          child: Align(
+                            alignment: Alignment.topCenter,
+                            child: Padding(
+                              padding: const EdgeInsets.only(top: 12),
+                              child: loading
+                                  ? const CircularProgressIndicator()
+                                  : more
+                                  ? TextButton(
+                                      onPressed: loadWorks,
+                                      child: Text(
+                                        error == null ? '加载更多' : '$error · 重试',
+                                      ),
+                                    )
+                                  : Text(
+                                      items.isEmpty ? '暂无公开作品' : '已加载全部作品',
+                                    ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
-          ),
-        ],
+            if (widget.showLocate)
+              Positioned(
+                right: 16,
+                bottom: 16,
+                child: FloatingActionButton.small(
+                  heroTag: null,
+                  tooltip: '定位当前视频',
+                  onPressed: loading || locating || page == 0 ? null : locate,
+                  child: locating
+                      ? const SizedBox.square(
+                          dimension: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.my_location_rounded),
+                ),
+              ),
+          ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 }

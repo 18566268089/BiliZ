@@ -3,6 +3,8 @@ import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'app_settings.dart';
 import 'media_status.dart';
 import 'player.dart';
+import 'portrait_profile.dart';
+import 'portrait_profile_sheet.dart';
 import 'ui_components.dart';
 
 Future<void> _save(BuildContext context) async {
@@ -112,7 +114,7 @@ class SettingsPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-    listenable: settings,
+    listenable: Listenable.merge([settings, portraitProfile]),
     builder: (context, _) {
       final c = Theme.of(context).colorScheme;
       Widget section(String title, List<Widget> children) => Column(
@@ -239,6 +241,16 @@ class SettingsPage extends StatelessWidget {
                       '耳机断开时暂停',
                       settings.unplug,
                       (v) => settings.unplug = v,
+                    ),
+                    link(
+                      Icons.tune_rounded,
+                      '竖屏推荐画像',
+                      portraitProfile.interests.isNotEmpty
+                          ? '${portraitProfile.interests.length} 个兴趣词'
+                          : portraitProfile.hasSignals
+                          ? '已学习偏好'
+                          : '未设置',
+                      () => showPortraitProfileSheet(context),
                     ),
                     toggle(
                       Icons.graphic_eq,

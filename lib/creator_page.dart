@@ -6,11 +6,13 @@ class _CreatorPage extends StatefulWidget {
     required this.info,
     required this.current,
     required this.buildWatch,
+    this.showLocate = false,
   });
   final BiliApi api;
   final WatchInfo info;
   final Video current;
   final Watch Function(Video, List<Video>) buildWatch;
+  final bool showLocate;
 
   @override
   State<_CreatorPage> createState() => _CreatorPageState();
@@ -312,17 +314,19 @@ class _CreatorPageState extends State<_CreatorPage> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('作者主页'), centerTitle: true),
-    floatingActionButton: FloatingActionButton.small(
-      heroTag: null,
-      tooltip: '定位当前视频',
-      onPressed: loading || locating || page == 0 ? null : locate,
-      child: locating
-          ? const SizedBox.square(
-              dimension: 18,
-              child: CircularProgressIndicator(strokeWidth: 2),
-            )
-          : const Icon(Icons.my_location_rounded),
-    ),
+    floatingActionButton: widget.showLocate
+        ? FloatingActionButton.small(
+            heroTag: null,
+            tooltip: '定位当前视频',
+            onPressed: loading || locating || page == 0 ? null : locate,
+            child: locating
+                ? const SizedBox.square(
+                    dimension: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.my_location_rounded),
+          )
+        : null,
     body: SafeArea(
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16),

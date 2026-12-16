@@ -132,6 +132,11 @@ extension _PortraitControls on _WatchState {
               ),
             ),
             IconButton(
+              tooltip: '推荐画像',
+              onPressed: openProfileSheet,
+              icon: const Icon(Icons.tune_rounded, color: white),
+            ),
+            IconButton(
               tooltip: '视频详情',
               onPressed: togglePortrait,
               icon: const Icon(Icons.article_outlined, color: white),

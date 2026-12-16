@@ -5,6 +5,7 @@ import 'package:bili_audio/bili_api.dart';
 import 'package:bili_audio/discover.dart';
 import 'package:bili_audio/models.dart';
 import 'package:bili_audio/player.dart';
+import 'package:bili_audio/portrait_profile.dart';
 import 'package:bili_audio/watch.dart';
 import 'package:bili_audio/community_data.dart';
 import 'package:bili_audio/danmaku.dart';
@@ -137,6 +138,7 @@ void main() {
   setUp(() {
     SharedPreferencesAsyncPlatform.instance =
         InMemorySharedPreferencesAsync.withData({});
+    portraitProfile.resetForTest();
   });
   test('Settings persist and unauthenticated actions fail locally', () async {
     final api = BiliApi();
@@ -392,9 +394,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(api.chosen, {1});
     expect(find.text('已收藏'), findsOneWidget);
-    await drag(0, 170);
-    expect(find.textContaining('下一条推荐'), findsOneWidget);
     await drag(0, -170);
+    expect(find.textContaining('下一条推荐'), findsOneWidget);
+    await drag(0, 170);
     expect(find.textContaining('晚风'), findsOneWidget);
     pos = 42500;
     await tester.pump(const Duration(milliseconds: 440));
@@ -403,15 +405,32 @@ void main() {
     await drag(160, 0);
     expect(find.text('作者主页'), findsNothing);
     await drag(-160, 0);
+    expect(find.text('海岸来信 · 作品集 (2)'), findsOneWidget);
+    expect(find.byTooltip('定位当前视频'), findsOneWidget);
+    await tester.tap(find.byTooltip('定位当前视频'));
+    await tester.pumpAndSettle();
+    expect(find.text('当前视频').hitTestable(), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.close));
+    await tester.pumpAndSettle();
     expect(find.text('作者主页'), findsOneWidget);
+    await twice();
+    expect(playing, isFalse);
+    await tester.tap(find.text('作品集'));
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('定位当前视频'), findsNothing);
+    await tester.tap(find.byIcon(Icons.close));
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 500));
+    await twice();
+    expect(playing, isTrue);
     await drag(-160, 0);
     expect(find.text('作者主页'), findsOneWidget);
     expect(loadCount, loads);
-    await drag(0, 170);
-    expect(find.textContaining('作者作品'), findsOneWidget);
     await drag(0, -170);
-    expect(find.textContaining('晚风'), findsOneWidget);
+    expect(find.textContaining('作者作品'), findsOneWidget);
     await drag(0, 170);
+    expect(find.textContaining('晚风'), findsOneWidget);
+    await drag(0, -170);
     await drag(160, 0);
     expect(find.text('推荐'), findsOneWidget);
     expect(pos, 42500);
@@ -457,6 +476,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('你好'), findsOneWidget);
+    expect(find.byTooltip('定位当前视频'), findsNothing);
     await tester.tap(find.text('当前视频'));
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('展开简介'));
