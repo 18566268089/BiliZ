@@ -1,5 +1,7 @@
 import 'discover.dart';
+import 'library_feeds.dart';
 import 'watch.dart';
+import 'portrait_feed.dart';
 import 'settings_page.dart';
 import 'dart:async';
 
@@ -48,6 +50,7 @@ class _HomeState extends State<Home> {
   FavoriteFolder? folder;
   FavoritePager pager = FavoritePager();
   int tab = 0;
+  int homeRefreshToken = 0;
   bool selecting = false;
   bool busy = false, canCancel = false, cancelRequested = false;
   String busyLabel = '';
@@ -56,26 +59,43 @@ class _HomeState extends State<Home> {
   StreamSubscription<bool>? notificationClicks;
   bool playerOpen = false;
 
+  void _onAuthChanged() {
+    if (!mounted) return;
+    setState(() {
+      if (api.uid == null) {
+        folders = [];
+        folder = null;
+        if (tab == 1 && selecting) clearSelection();
+      }
+    });
+  }
+
   @override
   void initState() {
     super.initState();
+    api.addListener(_onAuthChanged);
     events = player.customEvent.listen((event) {
       if (event is String) toast(event);
     });
-    unawaited(restore().then((_) {
-      if (!mounted) return;
-      notificationClicks = AudioService.notificationClicked.listen((clicked) {
-        if (!clicked) return;
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted && player.mediaItem.value != null) unawaited(openPlayer());
+    unawaited(
+      restore().then((_) {
+        if (!mounted) return;
+        notificationClicks = AudioService.notificationClicked.listen((clicked) {
+          if (!clicked) return;
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted && player.mediaItem.value != null) {
+              unawaited(openPlayer());
+            }
+          });
+          WidgetsBinding.instance.scheduleFrame();
         });
-        WidgetsBinding.instance.scheduleFrame();
-      });
-    }));
+      }),
+    );
   }
 
   @override
   void dispose() {
+    api.removeListener(_onAuthChanged);
     covers.resetFavorites();
     notificationClicks?.cancel();
     events?.cancel();
@@ -277,8 +297,39 @@ class _HomeState extends State<Home> {
   }
 
   Future<void> loadFolders() async {
-    folders = await api.folders();
+    final created = await api.folders();
+    List<FavoriteFolder> subscribed = const [];
+    try {
+      subscribed = await api.subscribedFolders();
+    } catch (_) {
+      /* Keep created folders available if subscribed folders fail. */
+    }
+    final seen = <int>{for (final f in created) f.id};
+    folders = [
+      ...created,
+      for (final f in subscribed)
+        if (seen.add(f.id)) f,
+    ];
     covers.resetFavorites();
+  }
+
+  void openLibraryFeed(LibraryFeedKind kind) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => LibraryFeedPage(
+          api: api,
+          kind: kind,
+          open: (video) => openVideo(
+            video,
+            entry: kind == LibraryFeedKind.history
+                ? FeedEntry.history
+                : FeedEntry.home,
+          ),
+          mini: mini,
+        ),
+      ),
+    );
   }
 
   Future<void> changeCover(String id, String name) async {
@@ -825,6 +876,8 @@ class _HomeState extends State<Home> {
       if (next == tab) {
         if (selecting) {
           clearSelection();
+        } else if (next == 0) {
+          homeRefreshToken++;
         } else if (next == 1) {
           folder = null;
           error = null;
@@ -864,6 +917,8 @@ class _HomeState extends State<Home> {
   Future<void> openVideo(
     Video video, {
     Transfer? resume,
+    FeedEntry entry = FeedEntry.home,
+    String query = "",
     List<Video>? feed,
     bool portrait = false,
     int page = 0,
@@ -877,6 +932,8 @@ class _HomeState extends State<Home> {
       MaterialPageRoute(
         builder: (_) => Watch(
           feed: feed,
+          entry: entry,
+          query: query,
           initialPage: page,
           startPortrait: portrait,
           onFavorites: () => changed = true,
@@ -963,26 +1020,28 @@ class _HomeState extends State<Home> {
 
     if (busy || playerOpen) return;
     playerOpen = true;
-    final showQueue = await Navigator.of(context).push<bool>(
-      MaterialPageRoute(
-        builder: (ctx) => FullPlayer(
-          player: player,
-          onVideo: () {
-            if (player.index < 0 || player.index >= player.tracks.length) {
-              return;
-            }
-            back = (
-              video: player.tracks[player.index],
-              position: player.videoPosition,
-              playing: player.playbackState.value.playing,
-            );
-            unawaited(player.pause());
-            Navigator.pop(ctx);
-          },
-        ),
-        fullscreenDialog: true,
-      ),
-    ).whenComplete(() => playerOpen = false);
+    final showQueue = await Navigator.of(context)
+        .push<bool>(
+          MaterialPageRoute(
+            builder: (ctx) => FullPlayer(
+              player: player,
+              onVideo: () {
+                if (player.index < 0 || player.index >= player.tracks.length) {
+                  return;
+                }
+                back = (
+                  video: player.tracks[player.index],
+                  position: player.videoPosition,
+                  playing: player.playbackState.value.playing,
+                );
+                unawaited(player.pause());
+                Navigator.pop(ctx);
+              },
+            ),
+            fullscreenDialog: true,
+          ),
+        )
+        .whenComplete(() => playerOpen = false);
     if (mounted && back != null) {
       openVideo(back!.video, resume: back);
       return;
@@ -1006,10 +1065,13 @@ class _HomeState extends State<Home> {
           key: ValueKey(api.uid),
           api: api,
           open: openVideo,
+          onSearchResult: (video, keyword) =>
+              openVideo(video, entry: FeedEntry.search, query: keyword),
           openFeed: (video, items, page, portrait) =>
               openVideo(video, feed: items, page: page, portrait: portrait),
           settings: openSettings,
           mini: mini,
+          refreshToken: homeRefreshToken,
         ),
         IndexedStack(
           index: folder == null || api.uid == null ? 0 : 1,
@@ -1317,10 +1379,13 @@ class _HomeState extends State<Home> {
       ),
     );
     final onHold = busy ? null : () => changeCover(id, item.title);
+    final folderSubtitle = item.subscribed
+        ? '${item.count} 个视频 · 订阅'
+        : '${item.count} 个视频';
     if (groupGrid) {
       return GroupGridCard(
         title: item.title,
-        subtitle: '${item.count} 个视频',
+        subtitle: folderSubtitle,
         onTap: busy ? null : () => openFolder(item),
         onLongPress: onHold,
         cover: cover,
@@ -1359,7 +1424,7 @@ class _HomeState extends State<Home> {
                     ),
                     const SizedBox(height: 5),
                     Text(
-                      '${item.count} 个视频',
+                      folderSubtitle,
                       style: TextStyle(
                         color: Theme.of(context).colorScheme.onSurfaceVariant,
                         fontSize: 12,
@@ -1432,7 +1497,31 @@ class _HomeState extends State<Home> {
                   fontSize: 13,
                 ),
               ),
-              const SizedBox(height: 18),
+              const SizedBox(height: 14),
+              Row(
+                children: [
+                  Expanded(
+                    child: FilledButton.tonalIcon(
+                      onPressed: busy
+                          ? null
+                          : () => openLibraryFeed(LibraryFeedKind.watchLater),
+                      icon: const Icon(Icons.watch_later_outlined, size: 18),
+                      label: const Text('稍后再看'),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: FilledButton.tonalIcon(
+                      onPressed: busy
+                          ? null
+                          : () => openLibraryFeed(LibraryFeedKind.history),
+                      icon: const Icon(Icons.history_rounded, size: 18),
+                      label: const Text('观看历史'),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
               Row(
                 children: [
                   Expanded(
@@ -1652,7 +1741,11 @@ class _HomeState extends State<Home> {
                           ? null
                           : activeSelection
                           ? () => toggleKey(video.bvid)
-                          : () => openVideo(video),
+                          : () => openVideo(
+                              video,
+                              entry: FeedEntry.favorites,
+                              feed: List.of(pager.videos),
+                            ),
                       onLongPress: busy || activeSelection
                           ? null
                           : () => beginSelection(video.bvid),

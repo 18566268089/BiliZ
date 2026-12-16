@@ -2,19 +2,23 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'app_settings.dart';
 import 'bili_api.dart';
 import 'comments.dart';
 import 'comment_pictures.dart';
 import 'danmaku.dart';
 import 'community_data.dart';
 import 'discover.dart';
+import 'local_history.dart';
 import 'models.dart';
 import 'player.dart';
 import 'ui_components.dart';
 
 import 'portrait_feed.dart';
 import 'portrait_profile.dart';
+import 'portrait_signals.dart';
 import 'portrait_profile_sheet.dart';
+import 'video_progress.dart';
 part 'creator_page.dart';
 part 'portrait_actions.dart';
 part 'portrait_controls.dart';
@@ -31,6 +35,8 @@ class Watch extends StatefulWidget {
     required this.saved,
     this.resume,
     this.feed,
+    this.entry = FeedEntry.home,
+    this.query = "",
     this.initialPage = 0,
     this.startPortrait = false,
     this.onFavorites,
@@ -40,6 +46,8 @@ class Watch extends StatefulWidget {
   final Video video;
   final Transfer? resume;
   final List<Video>? feed;
+  final FeedEntry entry;
+  final String query;
   final int initialPage;
   final bool startPortrait;
   final VoidCallback? onFavorites;
@@ -58,7 +66,15 @@ class _WatchState extends State<Watch>
   AuthorFeed? author;
   Future<bool>? locating;
   FolderMembership? membership;
-  int navigationId = 0, favoriteId = 0;
+  int navigationId = 0, favoriteId = 0, prefetchToken = 0;
+  final playClock = Stopwatch()..start();
+  WatchMeter meter = WatchMeter();
+  double? explicitScore;
+  double warmedScore = 0;
+  bool retryAddress = false;
+  String? loadedKey;
+  final Map<String, Future<WatchInfo>> detailQueue = {};
+  ({String key, int quality, int time, StreamPair urls})? prefetched;
   bool get immersive => full || portrait;
   late final dm = Danmaku(widget.api);
   Discussion? discussion;
@@ -221,6 +237,7 @@ class _WatchState extends State<Watch>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     foreground = state == AppLifecycleState.resumed;
     if (!foreground) {
+      meter.interrupt();
       boost(false);
     }
     if (state == AppLifecycleState.paused ||
@@ -274,8 +291,14 @@ class _WatchState extends State<Watch>
       if (!mounted) {
         return;
       }
+      final resume = widget.resume;
+      final savedPos = resume == null && !portrait && settings.remember
+          ? await videoProgress.read(widget.video.bvid)
+          : null;
+      if (!mounted) return;
+      final preferredCid = widget.video.cid ?? savedPos?.cid;
       final part = result.parts.firstWhere(
-        (v) => v.cid == widget.video.cid,
+        (v) => v.cid == preferredCid,
         orElse: () {
           if (widget.resume != null) {
             throw const BiliException('原分 P 已不可用');
@@ -294,21 +317,25 @@ class _WatchState extends State<Watch>
       if (!portrait) {
         loadRelated();
       }
-      final resume = widget.resume;
       if (portrait) {
         flow = PortraitFeed(
           widget.api,
           widget.feed ?? [],
           widget.initialPage,
           part,
+          entry: widget.entry,
+          query: widget.query,
         );
         updateFavorite();
         await start(0, true);
       } else {
-        await start(
-          resume?.position.inMilliseconds ?? 0,
-          resume?.playing ?? true,
-        );
+        final startMs =
+            resume?.position.inMilliseconds ??
+            (savedPos != null && savedPos.cid == part.cid ? savedPos.ms : 0);
+        if (resume == null && startMs >= 5000 && mounted) {
+          notice(context, '已从 ${formatTime(startMs ~/ 1000)} 续播');
+        }
+        await start(startMs, resume?.playing ?? true);
       }
     } catch (e) {
       if (mounted) {
@@ -317,12 +344,13 @@ class _WatchState extends State<Watch>
     }
   }
 
-  Future<void> start(int at, bool play) async {
+  Future<void> start(int at, bool play, {StreamPair? preloaded}) async {
     final current = selected;
     if (current == null || busy || leaving) {
       return;
     }
     final token = ++generation;
+    meter.interrupt();
     timer?.cancel();
     setState(() {
       busy = true;
@@ -333,7 +361,9 @@ class _WatchState extends State<Watch>
       controls = true;
     });
     try {
-      final pair = await widget.api.streams(current);
+      final pair =
+          preloaded ??
+          await widget.api.streams(current, qn: settings.videoQuality);
       if (!mounted || leaving || token != generation) {
         return;
       }
@@ -342,11 +372,16 @@ class _WatchState extends State<Watch>
         return;
       }
       setState(() {
+        loadedKey = current.key;
         urls = pair;
         buffering = true;
       });
+      unawaited(localHistory.record(current));
       if (channel != null) {
         await load();
+      }
+      if (portrait && author == null) {
+        unawaited(prefetchNext());
       }
     } catch (e) {
       if (mounted && token == generation) {
@@ -389,6 +424,10 @@ class _WatchState extends State<Watch>
     }
     final token = generation;
     try {
+      if (method == 'play' && meter.ended) meter.replay = true;
+      if (method == 'seek' || method == 'load' || method == 'pause') {
+        meter.interrupt();
+      }
       if (method == 'play') {
         await widget.player.pause();
       }
@@ -401,6 +440,41 @@ class _WatchState extends State<Watch>
       final s = await c.invokeMapMethod<String, dynamic>(method, args);
       if (!mounted || token != generation || s == null || leaving) {
         return;
+      }
+      if (s['error'] == 'ERROR_CODE_IO_BAD_HTTP_STATUS' &&
+          !retryAddress &&
+          foreground) {
+        retryAddress = true;
+        busy = false;
+        await start(ms, playing);
+        return;
+      }
+      meter.sample(
+        s['ms'],
+        playClock.elapsedMilliseconds,
+        active:
+            foreground &&
+            !navigating &&
+            (s['active'] ?? (s['play'] && !s['loading'])),
+        fast: fast,
+        finished: s['ended'] == true,
+      );
+      if (portrait &&
+          foreground &&
+          author == null &&
+          !navigating &&
+          explicitScore == null &&
+          !leaving) {
+        final signal = watchScore(
+          meter.elapsed,
+          meter.coverage,
+          duration,
+          replay: meter.replay,
+        );
+        if (signal > warmedScore) {
+          warmedScore = signal;
+          unawaited(prefetchNext());
+        }
       }
       setState(() {
         ms = s['ms'];
@@ -456,12 +530,49 @@ class _WatchState extends State<Watch>
       return;
     }
     if (mounted) {
-      unawaited(portraitProfile.recordAction(selected!, 2.0));
+      reward(4);
       Navigator.pop<Transfer>(context, (
         video: selected!,
         position: Duration(milliseconds: at),
         playing: play,
       ));
+    }
+  }
+
+  Future<void> chooseQuality() async {
+    if (busy || navigating || leaving || selected == null) return;
+    final picked = await showModalBottomSheet<int>(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          children: [
+            const ListTile(
+              title: Text(
+                '画质选择',
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              ),
+            ),
+            for (final q in AppSettings.qualities)
+              ListTile(
+                title: Text(q.$2),
+                selected: settings.videoQuality == q.$1,
+                trailing: settings.videoQuality == q.$1
+                    ? const Icon(Icons.check)
+                    : null,
+                onTap: () => Navigator.pop(ctx, q.$1),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (picked == null || picked == settings.videoQuality || !mounted) return;
+    settings.videoQuality = picked;
+    unawaited(settings.save());
+    redraw();
+    if (urls != null) {
+      await start(ms, playing);
     }
   }
 
@@ -477,6 +588,8 @@ class _WatchState extends State<Watch>
     if (!mounted) {
       return;
     }
+    if (started) recordCurrentWatch();
+    resetObservation();
     setState(() {
       selected = part;
       ms = 0;
@@ -494,7 +607,7 @@ class _WatchState extends State<Watch>
     setState(() => saving = true);
     try {
       await widget.add(selected!);
-      unawaited(portraitProfile.recordAction(selected!, 2.5));
+      reward(6);
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(
@@ -658,6 +771,32 @@ class _WatchState extends State<Watch>
                                 Icons.chat_bubble_outline,
                                 showChat,
                               ),
+                            Tooltip(
+                              message: '切换画质',
+                              child: InkWell(
+                                onTap: chooseQuality,
+                                child: SizedBox(
+                                  height: 42,
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 6,
+                                    ),
+                                    child: Center(
+                                      child: Text(
+                                        AppSettings.qualityLabel(
+                                          settings.videoQuality,
+                                        ),
+                                        style: const TextStyle(
+                                          color: Colors.white,
+                                          fontWeight: FontWeight.bold,
+                                          fontSize: 12,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
                             Tooltip(
                               message: dm.enabled ? '关闭弹幕' : '开启弹幕',
                               child: InkWell(

@@ -410,6 +410,51 @@ class _PagesState extends State<PlayerPages> {
     }
   }
 
+  Future<void> _openSleepTimer() async {
+    final current = widget.player.sleepTimer.value;
+    final choice = await showModalBottomSheet<int>(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          children: [
+            const ListTile(
+              title: Text(
+                '睡眠定时关闭',
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              ),
+            ),
+            for (final (value, label) in [
+              (0, '关闭定时'),
+              (15, '15 分钟后暂停'),
+              (30, '30 分钟后暂停'),
+              (60, '60 分钟后暂停'),
+              (-1, '播完当前曲目后暂停'),
+            ])
+              ListTile(
+                title: Text(label),
+                trailing:
+                    (value == 0 && !current.active) ||
+                        (value == -1 && current.afterTrack)
+                    ? const Icon(Icons.check)
+                    : null,
+                onTap: () => Navigator.pop(ctx, value),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (choice == null || !mounted) return;
+    if (choice == 0) {
+      widget.player.cancelSleepTimer();
+    } else if (choice == -1) {
+      widget.player.setSleepAfterTrack();
+    } else {
+      widget.player.setSleepMinutes(choice);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final item = widget.item;
@@ -445,6 +490,41 @@ class _PagesState extends State<PlayerPages> {
                       ),
                     ],
                   ),
+                ),
+                ValueListenableBuilder<SleepTimerState>(
+                  valueListenable: widget.player.sleepTimer,
+                  builder: (context, timerState, _) {
+                    final active = timerState.active;
+                    final label = timerState.afterTrack
+                        ? '本首'
+                        : '${(timerState.remaining.inSeconds + 59) ~/ 60}m';
+                    return IconButton(
+                      tooltip: active ? '睡眠定时（$label）' : '睡眠定时',
+                      onPressed: _openSleepTimer,
+                      icon: active
+                          ? Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.bedtime_rounded,
+                                  size: 20,
+                                  color: Theme.of(context).colorScheme.primary,
+                                ),
+                                const SizedBox(width: 2),
+                                Text(
+                                  label,
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.bold,
+                                    color:
+                                        Theme.of(context).colorScheme.primary,
+                                  ),
+                                ),
+                              ],
+                            )
+                          : const Icon(Icons.bedtime_outlined, size: 22),
+                    );
+                  },
                 ),
                 PopupMenuButton<_LyricAction>(
                   key: ValueKey(item?.id),

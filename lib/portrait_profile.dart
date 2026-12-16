@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'models.dart';
+import 'portrait_signals.dart';
 
 const _stopWords = {
   '的',
@@ -91,8 +92,9 @@ List<String> extractProfileTerms(String title) {
   }
 
   // Bracketed tags like 【翻唱】 or 《原神》 are usually strong topic labels.
-  for (final m in RegExp(r'[【\[《「『(（]([^】\]》」』)）]{2,12})[】\]》」』)）]')
-      .allMatches(cleaned)) {
+  for (final m in RegExp(
+    r'[【\[《「『(（]([^】\]》」』)）]{2,12})[】\]》」』)）]',
+  ).allMatches(cleaned)) {
     final inner = m.group(1)!.trim();
     for (final piece in inner.split(RegExp(r'[\s/·•,，、|｜+]+'))) {
       addTerm(piece);
@@ -100,7 +102,9 @@ List<String> extractProfileTerms(String title) {
   }
 
   // Latin / numeric words (e.g. Vocaloid, ASMR, Python, LoFi).
-  for (final m in RegExp(r'[A-Za-z][A-Za-z0-9_+#-]{1,15}').allMatches(cleaned)) {
+  for (final m in RegExp(
+    r'[A-Za-z][A-Za-z0-9_+#-]{1,15}',
+  ).allMatches(cleaned)) {
     addTerm(m.group(0)!);
   }
 
@@ -134,7 +138,33 @@ class PortraitProfile extends ChangeNotifier {
   static const maxTags = 60;
   static const maxCreators = 40;
   static const maxSeeds = 12;
-  static const maxRecent = 150;
+  static const maxRecent = 500;
+  final List<RecentSignal> _short = [];
+  final Map<String, int> _until = {};
+  List<RecentSignal> get shortTerm => List.unmodifiable(_short);
+  bool cooling(String id) =>
+      (_until[id] ?? 0) > DateTime.now().millisecondsSinceEpoch;
+  void _cool(String id, int days) {
+    final now = DateTime.now();
+    _until.removeWhere((_, t) => t <= now.millisecondsSinceEpoch);
+    _until[id] = math.max(
+      _until[id] ?? 0,
+      now.add(Duration(days: days)).millisecondsSinceEpoch,
+    );
+  }
+
+  void _note(Video v, double weight) {
+    _short.removeWhere((e) => e.video.bvid == v.bvid);
+    _short.insert(0, RecentSignal(v, weight));
+    if (_short.length > 20) _short.removeLast();
+  }
+
+  static const creatorWindow = 5;
+  final Map<String, String> _recentOwners = {};
+  Iterable<String> get recentOwners => _recent
+      .take(creatorWindow)
+      .map((id) => _recentOwners[id] ?? "")
+      .where((name) => name.isNotEmpty);
 
   final SharedPreferencesAsync prefs = SharedPreferencesAsync();
   final List<String> _interests = [];
@@ -142,6 +172,8 @@ class PortraitProfile extends ChangeNotifier {
   final Map<String, double> _creatorWeights = {};
   final List<String> _seeds = [];
   final List<String> _recent = [];
+  final List<String> _blockedCreators = [];
+  bool preferShort = false;
   int revision = 0;
 
   List<String> get interests => List.unmodifiable(_interests);
@@ -149,17 +181,22 @@ class PortraitProfile extends ChangeNotifier {
   Map<String, double> get creatorWeights => Map.unmodifiable(_creatorWeights);
   List<String> get seeds => List.unmodifiable(_seeds);
   List<String> get recent => List.unmodifiable(_recent);
+  List<String> get blockedCreators => List.unmodifiable(_blockedCreators);
+
+  bool isBlockedCreator(String owner) =>
+      owner.isNotEmpty && _blockedCreators.contains(owner);
 
   bool get hasSignals =>
       _interests.isNotEmpty ||
       _seeds.isNotEmpty ||
       _tagWeights.isNotEmpty ||
-      _creatorWeights.isNotEmpty;
+      _creatorWeights.isNotEmpty ||
+      _blockedCreators.isNotEmpty ||
+      preferShort;
 
   List<MapEntry<String, double>> topTags({int limit = 12}) {
-    final entries =
-        _tagWeights.entries.where((e) => e.value > 0.15).toList()
-          ..sort((a, b) => b.value.compareTo(a.value));
+    final entries = _tagWeights.entries.where((e) => e.value > 0.15).toList()
+      ..sort((a, b) => b.value.compareTo(a.value));
     return entries.take(limit).toList();
   }
 
@@ -206,8 +243,8 @@ class PortraitProfile extends ChangeNotifier {
     if (creators is Map) {
       for (final entry in creators.entries) {
         if (entry.key is String && entry.value is num) {
-          _creatorWeights[entry.key as String] =
-              (entry.value as num).toDouble();
+          _creatorWeights[entry.key as String] = (entry.value as num)
+              .toDouble();
         }
       }
     }
@@ -221,6 +258,42 @@ class PortraitProfile extends ChangeNotifier {
       ..addAll(
         (data['recent'] as List? ?? []).whereType<String>().take(maxRecent),
       );
+    _short.clear();
+    _until.clear();
+    _recentOwners.clear();
+    if (data['short'] is List) {
+      _short.addAll(
+        (data['short'] as List)
+            .map(RecentSignal.parse)
+            .whereType<RecentSignal>()
+            .take(20),
+      );
+    }
+    final expiry = data['until'];
+    final now = DateTime.now().millisecondsSinceEpoch;
+    if (expiry is Map) {
+      for (final e in expiry.entries) {
+        if (e.key is String && e.value is int && e.value > now) {
+          _until[e.key] = e.value;
+        }
+      }
+    }
+    final owners = data["recentOwners"];
+    if (owners is Map) {
+      for (final id in _recent.take(creatorWindow)) {
+        if (owners[id] is String) _recentOwners[id] = owners[id] as String;
+      }
+    }
+    _blockedCreators
+      ..clear()
+      ..addAll(
+        (data['blocked'] as List? ?? [])
+            .whereType<String>()
+            .map((e) => e.trim())
+            .where((e) => e.isNotEmpty)
+            .take(50),
+      );
+    preferShort = data['preferShort'] == true;
     notifyListeners();
   }
 
@@ -230,6 +303,11 @@ class PortraitProfile extends ChangeNotifier {
     'creators': _creatorWeights,
     'seeds': _seeds,
     'recent': _recent,
+    'short': _short,
+    'until': _until,
+    'recentOwners': _recentOwners,
+    'blocked': _blockedCreators,
+    'preferShort': preferShort,
   });
 
   Future<void> save() async {
@@ -270,31 +348,23 @@ class PortraitProfile extends ChangeNotifier {
     Video video, {
     required int watchedMs,
     required int durationMs,
+    int? coveredMs,
+    bool replay = false,
+    bool skipped = true,
+    bool interacted = false,
   }) async {
     if (video.bvid.isEmpty) return;
-    _rememberRecent(video.bvid);
-    final watchedSec = math.max(0, watchedMs) / 1000.0;
-    final totalSec = durationMs > 0
-        ? durationMs / 1000.0
-        : math.max(0, video.durationSeconds).toDouble();
-    final ratio = totalSec > 0 ? (watchedSec / totalSec).clamp(0.0, 1.0) : 0.0;
-
-    final double weight;
-    if (watchedSec < 3.0 && ratio < 0.1) {
-      // Quick skip: gentle negative signal.
-      weight = -1.2;
-    } else if (watchedSec < 10.0 && ratio < 0.25) {
-      weight = 0.2;
-    } else {
-      weight = (0.5 + ratio * 2.0 + math.min(watchedSec / 60.0, 1.5))
-          .clamp(0.5, 4.0);
+    _rememberRecent(video);
+    final total = durationMs > 0 ? durationMs : video.durationSeconds * 1000;
+    final covered = coveredMs ?? watchedMs;
+    final score = watchScore(watchedMs, covered, total, replay: replay);
+    if (total > 0 && covered >= total * .90) _cool(video.bvid, 30);
+    if (score < 0 && skipped && !interacted) _cool(video.bvid, 7);
+    if (!interacted || score > 0) {
+      final weight = score < 0 && !skipped ? 0.0 : score;
+      _note(video, weight);
+      _applySignal(video, weight, addSeed: weight >= 2 || watchedMs >= 20000);
     }
-
-    _applySignal(
-      video,
-      weight,
-      addSeed: watchedSec >= 20.0 || ratio >= 0.45,
-    );
     await save();
   }
 
@@ -305,14 +375,20 @@ class PortraitProfile extends ChangeNotifier {
     bool addSeed = true,
   }) async {
     if (video.bvid.isEmpty) return;
-    _rememberRecent(video.bvid);
+    _rememberRecent(video);
+    _note(video, weight);
     _applySignal(video, weight, addSeed: addSeed);
     await save();
   }
 
-  void _rememberRecent(String bvid) {
+  void _rememberRecent(Video video) {
+    final bvid = video.bvid;
     _recent.remove(bvid);
     _recent.insert(0, bvid);
+    _recentOwners[bvid] = video.owner;
+    _recentOwners.removeWhere(
+      (id, _) => !_recent.take(creatorWindow).contains(id),
+    );
     if (_recent.length > maxRecent) {
       _recent.removeRange(maxRecent, _recent.length);
     }
@@ -327,8 +403,10 @@ class PortraitProfile extends ChangeNotifier {
           ((_creatorWeights[video.owner] ?? 0) + weight).clamp(-8.0, 25.0);
     }
     for (final term in extractProfileTerms(video.title)) {
-      _tagWeights[term] = ((_tagWeights[term] ?? 0) + weight * 0.7)
-          .clamp(-8.0, 25.0);
+      _tagWeights[term] = ((_tagWeights[term] ?? 0) + weight * 0.7).clamp(
+        -8.0,
+        25.0,
+      );
     }
     if (addSeed && weight > 0) {
       _seeds.remove(video.bvid);
@@ -362,6 +440,48 @@ class PortraitProfile extends ChangeNotifier {
     _creatorWeights.clear();
     _seeds.clear();
     _recent.clear();
+    _short.clear();
+    _until.clear();
+    _recentOwners.clear();
+    revision++;
+    notifyListeners();
+    await save();
+  }
+
+  Future<void> setPreferShort(bool value) async {
+    if (preferShort == value) return;
+    preferShort = value;
+    revision++;
+    notifyListeners();
+    await save();
+  }
+
+  Future<void> dislikeVideo(Video video) async {
+    if (video.bvid.isEmpty) return;
+    _rememberRecent(video);
+    _cool(video.bvid, 90);
+    _seeds.remove(video.bvid);
+    _note(video, -10);
+    _applySignal(video, -10, addSeed: false);
+    revision++;
+    await save();
+  }
+
+  Future<void> blockCreator(String owner) async {
+    final name = owner.trim();
+    if (name.isEmpty || _blockedCreators.contains(name)) return;
+    _blockedCreators.insert(0, name);
+    if (_blockedCreators.length > 50) {
+      _blockedCreators.removeRange(50, _blockedCreators.length);
+    }
+    _creatorWeights.remove(name);
+    revision++;
+    notifyListeners();
+    await save();
+  }
+
+  Future<void> unblockCreator(String owner) async {
+    if (!_blockedCreators.remove(owner)) return;
     revision++;
     notifyListeners();
     await save();
@@ -374,6 +494,11 @@ class PortraitProfile extends ChangeNotifier {
     _creatorWeights.clear();
     _seeds.clear();
     _recent.clear();
+    _short.clear();
+    _until.clear();
+    _recentOwners.clear();
+    _blockedCreators.clear();
+    preferShort = false;
     revision = 0;
   }
 
@@ -408,10 +533,22 @@ class PortraitProfile extends ChangeNotifier {
       if (cw != null) score += cw * 1.4;
     }
 
+    // Blocked creators are heavily penalized.
+    if (isBlockedCreator(video.owner)) {
+      return -100.0;
+    }
+
+    // Optional short/medium duration preference for portrait mode.
+    if (preferShort && video.durationSeconds > 0) {
+      if (video.durationSeconds >= 15 && video.durationSeconds <= 300) {
+        score += 2.5;
+      } else if (video.durationSeconds > 1800) {
+        score -= 3.5;
+      }
+    }
+
     // Diversity: avoid back-to-back videos from the same creator.
-    if (lastOwner != null &&
-        lastOwner.isNotEmpty &&
-        video.owner == lastOwner) {
+    if (lastOwner != null && lastOwner.isNotEmpty && video.owner == lastOwner) {
       score -= 3.0;
     }
 

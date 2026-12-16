@@ -53,6 +53,7 @@ class _PortraitProfileSheetState extends State<_PortraitProfileSheet> {
       listenable: widget.profile,
       builder: (context, _) {
         final interests = widget.profile.interests;
+        final blocked = widget.profile.blockedCreators;
         final creators = widget.profile.topCreators();
         final tags = widget.profile.topTags();
         final hasLearned =
@@ -152,7 +153,35 @@ class _PortraitProfileSheetState extends State<_PortraitProfileSheet> {
                         ),
                     ],
                   ),
-                const SizedBox(height: 18),
+                const SizedBox(height: 12),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('优先短中视频'),
+                  subtitle: const Text('竖屏加权 15 秒～5 分钟视频，降权 30 分钟以上长视频'),
+                  value: widget.profile.preferShort,
+                  onChanged: widget.profile.setPreferShort,
+                ),
+                if (blocked.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  const Text(
+                    '已屏蔽 UP 主',
+                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+                  ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
+                    children: [
+                      for (final owner in blocked)
+                        InputChip(
+                          label: Text(owner),
+                          onDeleted: () =>
+                              widget.profile.unblockCreator(owner),
+                        ),
+                    ],
+                  ),
+                ],
+                const SizedBox(height: 14),
                 Row(
                   children: [
                     const Expanded(

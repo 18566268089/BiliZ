@@ -566,6 +566,16 @@ public class AudioService extends MediaBrowserServiceCompat {
 
     void setState(List<MediaControl> controls, long actionBits, int[] compactActionIndices, AudioProcessingState processingState, boolean playing, long position, long bufferedPosition, float speed, long updateTime, Integer errorCode, String errorMessage, int repeatMode, int shuffleMode, boolean captioningEnabled, Long queueIndex) {
         boolean notificationChanged = processingState != this.processingState || playing != this.playing;
+        if (notificationCreated && useTwilight()) {
+            PlaybackStateCompat previous = mediaSession.getController().getPlaybackState();
+            if (previous != null) {
+                long expected = previous.getPosition();
+                if (previous.getState() == PlaybackStateCompat.STATE_PLAYING) {
+                    expected += (updateTime - previous.getLastPositionUpdateTime()) * previous.getPlaybackSpeed();
+                }
+                if (Math.abs(position - expected) > 1000) notificationChanged = true;
+            }
+        }
         if (!Arrays.equals(compactActionIndices, this.compactActionIndices)) {
             notificationChanged = true;
         }
@@ -726,9 +736,12 @@ public class AudioService extends MediaBrowserServiceCompat {
                 NotificationCompat.Builder custom = getNotificationBuilder();
                 if (config.androidNotificationClickStartsActivity) custom.setContentIntent(contentIntent);
                 synchronized (this) {
-                    return TwilightNotification.build(this, custom, mediaSession,
+                    Notification card = TwilightNotification.build(this, custom, mediaSession,
                             mediaMetadata, artBitmap == null ? placeholder : artBitmap,
+                            SYSTEM_COVER_SLOT ? null : expandedCover(),
                             playing, SYSTEM_COVER_SLOT);
+                    scheduleProgress();
+                    return card;
                 }
             } catch (RuntimeException ignored) {
                 // Keep the standard media notification available on incompatible firmware.

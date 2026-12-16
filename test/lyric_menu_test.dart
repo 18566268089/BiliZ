@@ -12,6 +12,12 @@ import 'package:shared_preferences_platform_interface/shared_preferences_async_p
 class _Player extends Fake implements BiliPlayer {
   @override
   List<Video> get tracks => [];
+  @override
+  final ValueNotifier<SleepTimerState> sleepTimer = ValueNotifier((
+    active: false,
+    afterTrack: false,
+    remaining: Duration.zero,
+  ));
 }
 
 void main() {

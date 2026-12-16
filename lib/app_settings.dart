@@ -2,13 +2,17 @@ import 'dart:convert';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-const versionName = '0.9.17';
+const versionName = '0.9.23';
 
 class AppSettings extends ChangeNotifier {
   int palette = 0;
   ThemeMode mode = ThemeMode.system;
-  bool remember = true, unplug = true, autoplay = false;
+  bool remember = true, unplug = true, autoplay = false, syncHistory = false;
   int lyricSize = 1;
+  int videoQuality = 64;
+  static const qualities = [(32, '480P'), (64, '720P'), (80, '1080P')];
+  static String qualityLabel(int qn) =>
+      qualities.firstWhere((e) => e.$1 == qn, orElse: () => qualities[1]).$2;
   static const sizes = ['小', '标准', '大', '特大'];
   static const modes = ['跟随系统', '浅色', '深色'];
   static const key = 'settings.v1';
@@ -21,7 +25,10 @@ class AppSettings extends ChangeNotifier {
       remember = data['remember'] != false;
       unplug = data['unplug'] != false;
       autoplay = data['autoplay'] == true;
+      syncHistory = data['syncHistory'] == true;
       lyricSize = (data['size'] as int? ?? 1).clamp(0, 3);
+      final qn = data['quality'] as int? ?? 64;
+      videoQuality = qualities.any((e) => e.$1 == qn) ? qn : 64;
     } catch (_) {
       /* Keep defaults if preferences are unavailable. */
     }
@@ -37,7 +44,9 @@ class AppSettings extends ChangeNotifier {
         'remember': remember,
         'unplug': unplug,
         'autoplay': autoplay,
+        'syncHistory': syncHistory,
         'size': lyricSize,
+        'quality': videoQuality,
       }),
     );
     if (!remember) await prefs.remove('resume.v1');

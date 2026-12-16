@@ -1,5 +1,9 @@
-param([ValidateSet('aliyun', 'official')][string]$Repositories = 'aliyun')
-Write-Host '[BiliZ build-apk r6 - Android dependency compatibility preflight]'
+param(
+    [ValidateSet('aliyun', 'official')][string]$Repositories = 'aliyun',
+    [switch]$Release,
+    [string]$TargetPlatform = ''
+)
+Write-Host '[BiliZ build-apk r7 - Android dependency compatibility preflight]'
 Write-Host "Script: $PSCommandPath"
 Write-Host ('Started: ' + (Get-Date -Format 'yyyy-MM-dd HH:mm:ss'))
 . (Join-Path $PSScriptRoot 'env.ps1') -ForBuild
@@ -35,13 +39,56 @@ try {
     Invoke-Checked $flutter @('analyze')
     Write-Host '[3/4] Running Flutter tests...'
     Invoke-Checked $flutter @('test')
-    Write-Host '[4/4] Building debug APK...'
+    if ($Release) {
+        if ([string]::IsNullOrWhiteSpace($TargetPlatform)) {
+            $TargetPlatform = 'android-arm64'
+        }
+        $userDir = Join-Path $toolsRoot 'android-user'
+        New-Item -ItemType Directory -Path $userDir -Force | Out-Null
+        $keystore = Join-Path $userDir 'biliz-release.jks'
+        $propsPath = Join-Path $userDir 'release-signing.properties'
+        if (-not (Test-Path -LiteralPath $keystore) -or -not (Test-Path -LiteralPath $propsPath)) {
+            $keytool = Join-Path $javaRoot 'bin\keytool.exe'
+            if (-not (Test-Path -LiteralPath $keytool)) {
+                throw "keytool not found at $keytool"
+            }
+            $bytes = New-Object byte[] 18
+            [System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
+            $password = [Convert]::ToBase64String($bytes) -replace '[^A-Za-z0-9]', 'A'
+            if (Test-Path -LiteralPath $keystore) { Remove-Item -LiteralPath $keystore -Force }
+            Write-Host "Generating persistent release keystore: $keystore"
+            Invoke-Checked $keytool @(
+                '-genkeypair', '-v',
+                '-keystore', $keystore,
+                '-storetype', 'PKCS12',
+                '-keyalg', 'RSA',
+                '-keysize', '2048',
+                '-validity', '10000',
+                '-alias', 'biliz',
+                '-storepass', $password,
+                '-keypass', $password,
+                '-dname', 'CN=BiliZ, OU=Personal, O=BiliZ, L=Local, ST=Local, C=CN'
+            )
+            $escapedKeystore = $keystore.Replace('\', '/')
+            $propsContent = "storeFile=$escapedKeystore`r`nstorePassword=$password`r`nkeyAlias=biliz`r`nkeyPassword=$password`r`n"
+            [System.IO.File]::WriteAllText($propsPath, $propsContent, (New-Object System.Text.UTF8Encoding($false)))
+        }
+        Write-Host "[4/4] Building release APK ($TargetPlatform)..."
+    } else {
+        Write-Host '[4/4] Building debug APK...'
+    }
     $logDir = Join-Path $toolsRoot 'logs'
     New-Item -ItemType Directory -Path $logDir -Force | Out-Null
-    $buildLog = Join-Path $logDir 'apk-build-latest.log'
+    $logFile = if ($Release) { 'apk-release-latest.log' } else { 'apk-build-latest.log' }
+    $buildLog = Join-Path $logDir $logFile
     Write-Host "Build log: $buildLog"
-    Invoke-Checked $flutter @('build', 'apk', '--debug', '--no-pub') -LogPath $buildLog
-    $apk = Join-Path $projectRoot 'build\app\outputs\flutter-apk\app-debug.apk'
+    if ($Release) {
+        Invoke-Checked $flutter @('build', 'apk', '--release', '--no-pub', '--target-platform', $TargetPlatform) -LogPath $buildLog
+        $apk = Join-Path $projectRoot 'build\app\outputs\flutter-apk\app-release.apk'
+    } else {
+        Invoke-Checked $flutter @('build', 'apk', '--debug', '--no-pub') -LogPath $buildLog
+        $apk = Join-Path $projectRoot 'build\app\outputs\flutter-apk\app-debug.apk'
+    }
     if (-not (Test-Path -LiteralPath $apk)) { throw 'Build finished without the expected APK.' }
     $dist = Join-Path $projectRoot 'dist'
     New-Item -ItemType Directory -Path $dist -Force | Out-Null
@@ -50,7 +97,12 @@ try {
     if ($LASTEXITCODE -ne 0 -or $packageLine -notmatch "versionName='([0-9A-Za-z][0-9A-Za-z.+_-]*)'") {
         throw 'Cannot read a valid versionName from the built APK.'
     }
-    $outputApk = Join-Path $dist "BiliZ-v$($Matches[1])-debug.apk"
+    $variantSuffix = if ($Release) {
+        if ($TargetPlatform -eq 'android-arm64') { 'arm64-release' } else { 'release' }
+    } else {
+        'debug'
+    }
+    $outputApk = Join-Path $dist "BiliZ-v$($Matches[1])-$variantSuffix.apk"
     Copy-Item -LiteralPath $apk -Destination $outputApk -Force
     $latest = Join-Path $dist 'latest'
     New-Item -ItemType Directory -Path $latest -Force | Out-Null
@@ -59,7 +111,12 @@ try {
     if ((Get-FileHash -LiteralPath $current).Hash -ne (Get-FileHash -LiteralPath $outputApk).Hash) {
         throw 'Latest APK copy verification failed.'
     }
-    foreach ($previous in Get-ChildItem -LiteralPath $latest -File -Filter '*-debug.apk' | Where-Object { $_.Name -match '^Bili(?:Video|Z)-v[0-9A-Za-z.+_-]+-debug[.]apk$' }) {
+    $cleanupPattern = if ($Release) {
+        '^Bili(?:Video|Z)-v[0-9A-Za-z.+_-]+-(?:arm64-)?release[.]apk$'
+    } else {
+        '^Bili(?:Video|Z)-v[0-9A-Za-z.+_-]+-debug[.]apk$'
+    }
+    foreach ($previous in Get-ChildItem -LiteralPath $latest -File -Filter '*.apk' | Where-Object { $_.Name -match $cleanupPattern }) {
         if ($previous.FullName -eq $current) { continue }
         $original = Join-Path $dist $previous.Name
         if ((Test-Path -LiteralPath $original) -and
@@ -67,6 +124,7 @@ try {
             Remove-Item -LiteralPath $previous.FullName
         }
     }
-    Write-Host "Latest APK: $current"
+    $sizeMb = [Math]::Round((Get-Item -LiteralPath $outputApk).Length / 1MB, 2)
+    Write-Host "Latest APK: $current ($sizeMb MB)"
     Write-Host "APK: $outputApk"
 } finally { Pop-Location }

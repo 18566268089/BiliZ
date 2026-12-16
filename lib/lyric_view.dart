@@ -87,6 +87,24 @@ class LyricPaneState extends State<LyricPane> {
       message('歌词读取失败，可重新导入');
     }
     if (mounted) setState(() => ready = true);
+    if (doc == null) {
+      await _tryAutoSubtitle();
+    }
+  }
+
+  Future<void> _tryAutoSubtitle() async {
+    final track = player.tracks
+        .where((v) => v.key == target.id)
+        .firstOrNull;
+    if (track == null || track.cid == null) return;
+    try {
+      final fetched = await player.api.subtitles(track.bvid, track.cid!);
+      if (fetched != null && mounted && doc == null) {
+        await save(fetched);
+      }
+    } catch (_) {
+      /* Auto-fetching Bilibili CC subtitles is best-effort. */
+    }
   }
 
   Future<void> save(Lyrics value) async {
@@ -134,6 +152,7 @@ class LyricPaneState extends State<LyricPane> {
             ),
             Text(target.title, maxLines: 2, overflow: TextOverflow.ellipsis),
             for (final (i, icon, name, desc) in [
+              (3, Icons.closed_caption_outlined, 'B 站字幕', '拉取当前视频自带的 CC / AI 字幕'),
               (0, Icons.graphic_eq, '扫描导入', 'Groq Whisper · 识别当前音频，需要 API Key'),
               (1, Icons.public, '联网导入', 'LRCLIB · 按歌曲名和歌手搜索'),
               (2, Icons.folder_open, '本地导入', 'LRC / SRT / VTT / TXT · 最大 2 MB'),
@@ -155,7 +174,18 @@ class LyricPaneState extends State<LyricPane> {
     if (source == null || !nav.mounted) return;
     try {
       Lyrics? value;
-      if (source == 2) {
+      if (source == 3) {
+        final track = originalTrack;
+        if (track == null || track.cid == null) {
+          message('当前曲目缺少分 P 信息');
+          return;
+        }
+        value = await player.api.subtitles(track.bvid, track.cid!);
+        if (value == null) {
+          message('当前视频暂无 B 站自带字幕');
+          return;
+        }
+      } else if (source == 2) {
         final raw = await const MethodChannel(
           'bili/lyrics',
         ).invokeMethod<String>('open');

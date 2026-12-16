@@ -1,6 +1,12 @@
+import 'dart:async';
+import 'dart:math';
+
 import 'bili_api.dart';
 import 'models.dart';
 import 'portrait_profile.dart';
+import 'portrait_signals.dart';
+
+enum FeedEntry { home, search, favorites, history }
 
 class PortraitFeed {
   PortraitFeed(
@@ -9,181 +15,365 @@ class PortraitFeed {
     this.page,
     Video current, {
     PortraitProfile? profile,
+    Random? random,
+    this.entry = FeedEntry.home,
+    this.query = '',
   }) : profile = profile ?? portraitProfile,
-       videos = [] {
-    _profileRevision = this.profile.revision;
-    final list = List.of(initial);
-    final found = list.indexWhere((v) => v.bvid == current.bvid);
-    if (!this.profile.hasSignals) {
-      videos.addAll(list);
-      if (found < 0) {
-        videos.insert(0, current);
-        index = 0;
-      } else {
-        index = found;
-      }
-    } else {
-      videos.add(current);
-      index = 0;
-      for (final v in list) {
-        if (v.bvid != current.bvid && _seenPool.add(v.bvid)) {
-          _pool.add(v);
-        }
-      }
-    }
+       _random = random ?? Random(),
+       videos = [current] {
+    _revision = this.profile.revision;
+    _add(entry == FeedEntry.favorites ? _personal : _home, initial, 30);
   }
 
   final BiliApi api;
   final PortraitProfile profile;
+  final FeedEntry entry;
+  final String query;
+  final Random _random;
   final List<Video> videos;
-  final List<Video> _pool = [];
-  final Set<String> _seenPool = {};
-  final Map<String, int> _interestPages = {};
+  final List<Video> _home = [], _personal = [], _popular = [], _related = [];
+  final Map<String, int> _pages = {};
   final Set<String> _usedSeeds = {};
+  final Set<String> _unavailable = {};
   int page;
-  late int index;
-  int _profileRevision = 0;
-  int _interestCursor = 0;
-  bool _recalledForRevision = false;
+  int index = 0;
+  late int _revision;
+  int _cursor = 0, _popularPage = 0, _epoch = 0;
+  int? _origin;
+  Future<void>? _loading;
+  Future<Video>? _pending;
+  List<Video> _queue = [];
+  double? _previewScore;
+  Object? _failure;
 
-  void _syncRevision() {
-    if (_profileRevision == profile.revision) return;
-    _profileRevision = profile.revision;
-    _interestCursor = 0;
-    _interestPages.clear();
-    _usedSeeds.clear();
-    _recalledForRevision = false;
-    // Drop unviewed future videos so updated interests take effect immediately.
-    if (index + 1 < videos.length) {
+  void _add(List<Video> pool, Iterable<Video> batch, int limit) {
+    final ids = {
+      ...videos.map((v) => v.bvid),
+      ...profile.recent,
+      ...pool.map((v) => v.bvid),
+      ..._unavailable,
+    };
+    for (final v in batch) {
+      if (pool.length >= limit) break;
+      if (v.bvid.isNotEmpty &&
+          !profile.isBlockedCreator(v.owner) &&
+          !profile.cooling(v.bvid) &&
+          ids.add(v.bvid)) {
+        pool.add(v);
+      }
+    }
+  }
+
+  void _sync() {
+    if (_revision != profile.revision) {
+      _revision = profile.revision;
+      _cursor = 0;
+      _usedSeeds.clear();
+      _pages.clear();
+      _personal.clear();
       videos.removeRange(index + 1, videos.length);
+      _origin = null;
     }
-    _pool.clear();
-    _seenPool.clear();
-  }
-
-  Future<void> _refill(Set<String> existing) async {
-    Object? lastError;
-    int added = 0;
-
-    void enqueue(Iterable<Video> batch) {
-      for (final v in batch) {
-        if (v.bvid.isEmpty || existing.contains(v.bvid)) continue;
-        if (_seenPool.add(v.bvid)) {
-          _pool.add(v);
-          added++;
-        }
-      }
-    }
-
-    // 1. User interest keyword recall via search.
-    final interests = profile.interests;
-    if (interests.isNotEmpty) {
-      final keyword = interests[_interestCursor % interests.length];
-      _interestCursor++;
-      final nextPage = (_interestPages[keyword] ?? 0) + 1;
-      try {
-        final search = await api.search(keyword, nextPage);
-        _interestPages[keyword] = nextPage;
-        enqueue(search.items.map((e) => e.video));
-      } catch (e) {
-        lastError = e;
-      }
-    }
-
-    // 2. High-weight watch seed recall via related videos.
-    final seeds = profile.seeds;
-    if (seeds.isNotEmpty) {
-      final seed = seeds.firstWhere(
-        (bvid) => !_usedSeeds.contains(bvid),
-        orElse: () => '',
+    if (_origin == index) return;
+    _origin = index;
+    _epoch++;
+    _failure = null;
+    _related.clear();
+    _queue = [];
+    _pending = null;
+    _loading = null;
+    final used = {...profile.recent, ...videos.map((v) => v.bvid)};
+    for (final pool in [_home, _personal, _popular]) {
+      pool.removeWhere(
+        (v) =>
+            used.contains(v.bvid) ||
+            profile.cooling(v.bvid) ||
+            profile.isBlockedCreator(v.owner),
       );
-      if (seed.isNotEmpty) {
-        _usedSeeds.add(seed);
-        try {
-          final rel = await api.related(seed);
-          enqueue(rel.map((e) => e.video));
-        } catch (e) {
-          lastError = e;
-        }
-      }
-    }
-
-    // 3. Homepage recommendation fallback / exploration pool.
-    if (added < 4 || _pool.length < 6) {
-      try {
-        final feed = await api.recommendations(page + 1);
-        page++;
-        enqueue(feed.items.map((e) => e.video));
-      } catch (e) {
-        lastError = e;
-      }
-    }
-
-    _recalledForRevision = true;
-    if (_pool.isEmpty && lastError != null) {
-      throw lastError;
     }
   }
 
-  Future<Video> target(int delta) async {
-    if (delta > 0) _syncRevision();
+  Future<void> _fill(int epoch) async {
+    final current = videos[index];
+    final ready = Completer<void>();
+    bool getReady() =>
+        [_personal, _home, _related, _popular].any((p) => p.isNotEmpty);
+    Future<void> collect(
+      List<Video> pool,
+      int max,
+      Future<List<VideoCard>> Function() fetch,
+    ) async {
+      try {
+        final cards = await fetch().timeout(const Duration(seconds: 4));
+        if (_epoch != epoch || _revision != profile.revision) return;
+        _add(pool, cards.map((e) => e.video), max);
+        if (getReady() && !ready.isCompleted) ready.complete();
+      } catch (e) {
+        if (epoch == _epoch) _failure = e;
+      }
+    }
+
+    Future<void> home() => collect(_home, 30, () async {
+      final result = await api.recommendations(page + 1);
+      if (_epoch == epoch) page++;
+      return result.items;
+    });
+    final requests = <Future<void>>[
+      if (current.bvid.isNotEmpty && !profile.isBlockedCreator(current.owner))
+        collect(_related, 20, () => api.related(current.bvid)),
+      if (_home.isEmpty || (_home.length < 6 && index > 0)) home(),
+      if (_popular.length < 4)
+        collect(_popular, 20, () async {
+          final result = await api.popularVideos(_popularPage + 1);
+          if (_epoch == epoch) _popularPage++;
+          return result.items;
+        }),
+    ];
+    if (_personal.length < 6) {
+      final interests = [
+        if (query.isNotEmpty && index < 5) query,
+        ...profile.interests,
+      ];
+      if (interests.isNotEmpty) {
+        final keyword = interests[_cursor++ % interests.length];
+        final next = (_pages[keyword] ?? 0) + 1;
+        requests.add(
+          collect(_personal, 30, () async {
+            final result = await api.search(
+              keyword,
+              next,
+              order: next % 3 == 0 ? 'pubdate' : 'totalrank',
+            );
+            if (_epoch == epoch) _pages[keyword] = next;
+            return result.items;
+          }),
+        );
+      }
+      for (final seed in profile.seeds) {
+        if (seed == current.bvid || !_usedSeeds.add(seed)) continue;
+        requests.add(collect(_personal, 30, () => api.related(seed)));
+        break;
+      }
+    }
+    // Keep late results in their pools, but do not let a slow source block swiping.
+    final done = Future.wait(requests).then<void>((_) {});
+    if (!getReady()) await Future.any([done, ready.future]);
+    if (_epoch != epoch) return;
+    if (getReady()) {
+      await done.timeout(const Duration(milliseconds: 120), onTimeout: () {});
+    } else {
+      await home();
+    }
+  }
+
+  // Preview never commits a BV to playback history.
+  Future<List<Video>> preview({double? score}) async {
+    _sync();
+    if (index + 1 < videos.length) return [videos[index + 1]];
+    final epoch = _epoch;
+    await (_loading ??= _fill(epoch));
+    if (_epoch != epoch || _revision != profile.revision || _origin != index) {
+      return [];
+    }
+    if (_queue.isEmpty ||
+        score != _previewScore ||
+        _queue.any(
+          (v) => profile.recent.contains(v.bvid) || profile.cooling(v.bvid),
+        )) {
+      _previewScore = score;
+      _queue = _rank(score);
+    }
+    if (_queue.isEmpty) {
+      _loading = null;
+      throw _failure ?? const BiliException('暂无新推荐，请稍后再试');
+    }
+    return List.unmodifiable(_queue);
+  }
+
+  // A previously selected item with unavailable details must not trap the next swipe.
+  void rejectUnavailable(Video video) {
+    if (index + 1 != videos.length - 1 || videos.last.bvid != video.bvid) {
+      return;
+    }
+    _unavailable.add(video.bvid);
+    videos.removeLast();
+    for (final pool in [_personal, _home, _related, _popular]) {
+      pool.removeWhere((v) => v.bvid == video.bvid);
+    }
+    _queue = [];
+    _loading = null;
+  }
+
+  Future<Video> target(int delta, {double? score}) async {
     final next = index + delta;
-    if (next < 0) {
-      throw const BiliException('已经是第一条推荐');
-    }
-    if (next < videos.length) {
-      return videos[next];
-    }
-
-    final existing = videos.map((v) => v.bvid).toSet();
-    if (!profile.hasSignals) {
-      final feed = await api.recommendations(page + 1);
-      page++;
-      videos.addAll(
-        feed.items.map((e) => e.video).where((v) => existing.add(v.bvid)),
-      );
-      if (next >= videos.length) {
-        throw const BiliException('暂无新推荐，请稍后再试');
+    if (next < 0) throw const BiliException('已经是第一条推荐');
+    if (delta <= 0) return videos[next];
+    _sync();
+    if (next < videos.length) return videos[next];
+    final request = _pending ??= preview(score: score).then((queue) {
+      if (queue.isEmpty || _revision != profile.revision || index + 1 != next) {
+        throw const BiliException('推荐已更新，请重新滑动');
       }
-      return videos[next];
+      videos.add(queue.first);
+      return queue.first;
+    });
+    try {
+      return await request;
+    } finally {
+      if (identical(request, _pending)) _pending = null;
     }
-
-    // Personalized multi-source recall & re-ranking.
-    final needsRecall =
-        _pool.length < 4 ||
-        (!_recalledForRevision &&
-            (profile.interests.isNotEmpty || profile.seeds.isNotEmpty));
-    if (needsRecall) {
-      await _refill(existing);
-    }
-    _pool.removeWhere((v) => existing.contains(v.bvid));
-    if (_pool.isEmpty) {
-      await _refill(existing);
-      _pool.removeWhere((v) => existing.contains(v.bvid));
-    }
-    if (_pool.isEmpty) {
-      throw const BiliException('暂无新推荐，请稍后再试');
-    }
-
-    final lastOwner = videos[index].owner;
-    final recentSet = profile.recent.toSet();
-    int bestIndex = 0;
-    double bestScore = double.negativeInfinity;
-    for (int i = 0; i < _pool.length; i++) {
-      final score = profile.scoreCandidate(
-        _pool[i],
-        lastOwner: lastOwner,
-        recentSet: recentSet,
-      );
-      if (score > bestScore) {
-        bestScore = score;
-        bestIndex = i;
-      }
-    }
-    final chosen = _pool.removeAt(bestIndex);
-    videos.add(chosen);
-    return chosen;
   }
+
+  List<Video> _rank(double? score) {
+    final current = videos[index];
+    final signals = profile.shortTerm
+        .where((e) => e.video.bvid != current.bvid)
+        .toList();
+    final mood = FeedMood.from([?score, ...signals.map((s) => s.weight)]);
+    final recent = profile.recent.toSet();
+    final used = {...recent, ...videos.map((v) => v.bvid)};
+    final candidates = {
+      for (final v in [..._home, ..._related, ..._personal, ..._popular])
+        if (!used.contains(v.bvid) &&
+            !profile.cooling(v.bvid) &&
+            !profile.isBlockedCreator(v.owner))
+          v.bvid: v,
+    };
+    if (candidates.isEmpty) return [];
+    final owners = [
+      current.owner,
+      ...profile.recentOwners,
+    ].where((s) => s.isNotEmpty).take(5).toSet();
+    final prior = [current, ...signals.take(9).map((s) => s.video)];
+    final priorTerms = prior
+        .map((v) => extractProfileTerms(v.title).toSet())
+        .toList();
+    final recentTopics = priorTerms.length < 3
+        ? <String>{}
+        : priorTerms.take(3).reduce((a, b) => a.intersection(b));
+    final entryTerms = extractProfileTerms(videos.first.title).toSet();
+    final affinities = <String, double>{};
+    for (var i = 0; i < signals.length; i++) {
+      for (final term in extractProfileTerms(signals[i].video.title)) {
+        affinities[term] =
+            (affinities[term] ?? 0) + signals[i].weight * (1 - i / 20);
+      }
+    }
+    final ranked = <String, double>{}, hot = <String, double>{};
+    final repetitive = <String>{};
+    final known = profile.creatorWeights;
+    for (final v in candidates.values) {
+      final terms = extractProfileTerms(v.title).toSet();
+      final overlap = terms.intersection(priorTerms.first).length;
+      final short =
+          terms.fold<double>(0, (sum, t) => sum + (affinities[t] ?? 0)) +
+          overlap * (score ?? 1);
+      hot[v.bvid] = short;
+      var value =
+          profile.scoreCandidate(
+            v,
+            lastOwner: current.owner,
+            recentSet: recent,
+          ) +
+          short.clamp(-10, 10);
+      if (index < 5) {
+        value +=
+            terms.intersection(entryTerms).length *
+            (entry == FeedEntry.history ? 3 : 1);
+        if (query.isNotEmpty &&
+            v.title.toLowerCase().contains(query.toLowerCase())) {
+          value += 8;
+        }
+        if (entry == FeedEntry.favorites && _personal.contains(v)) value += 4;
+      }
+      if (terms.intersection(recentTopics).isNotEmpty ||
+          prior.any((old) => similarClip(old, v))) {
+        repetitive.add(v.bvid);
+      }
+      ranked[v.bvid] = value;
+    }
+    var eligible = candidates.values.toList();
+    void prefer(bool Function(Video) test) {
+      final subset = eligible.where(test).toList();
+      if (subset.isNotEmpty) eligible = subset;
+    }
+
+    prefer((v) => !repetitive.contains(v.bvid));
+    prefer((v) => !owners.contains(v.owner));
+    if (score != null && score < 0) {
+      final relatedIds = _related.map((v) => v.bvid).toSet();
+      prefer((v) => !relatedIds.contains(v.bvid) && (hot[v.bvid] ?? 0) >= 0);
+    }
+    final ids = eligible.map((v) => v.bvid).toSet();
+    List<Video> pool(List<Video> values) =>
+        values.where((v) => ids.contains(v.bvid)).toList();
+    final explore = pool(_popular);
+    if (explore.isEmpty) {
+      explore.addAll(eligible.where((v) => !known.containsKey(v.owner)));
+    }
+    if (explore.isEmpty) explore.addAll(eligible);
+    final pools = [
+      pool(_personal),
+      eligible.where((v) => hot[v.bvid]! > 0).toList(),
+      pool(_related),
+      pool(_home),
+      explore,
+    ];
+    final weights = [...mood.weights];
+    if (index < 3 && mood != FeedMood.skipping) {
+      if (entry == FeedEntry.search || entry == FeedEntry.favorites) {
+        weights[0] += 40;
+      }
+      if (entry == FeedEntry.history) weights[2] += 30;
+    }
+    final active = [
+      for (int i = 0; i < pools.length; i++)
+        if (pools[i].isNotEmpty) i,
+    ];
+    var ticket = _random.nextInt(active.fold<int>(0, (n, i) => n + weights[i]));
+    final source = active.firstWhere((i) => (ticket -= weights[i]) < 0);
+    final selected = pools[source]..shuffle(_random);
+    int compare(Video a, Video b) => ranked[b.bvid]!.compareTo(ranked[a.bvid]!);
+    if (source != 4) {
+      selected.sort(compare);
+      final count = min(10, selected.length);
+      var rank = _random.nextInt(count * (count + 1) ~/ 2);
+      for (var i = 0; i < count; i++) {
+        rank -= count - i;
+        if (rank < 0) {
+          selected.insert(0, selected.removeAt(i));
+          break;
+        }
+      }
+    }
+    final first = selected.first;
+    eligible.removeWhere((v) => v.bvid == first.bvid);
+    eligible.sort(compare);
+    return [first, ...eligible.take(4)];
+  }
+}
+
+bool similarClip(Video a, Video b) {
+  String clean(String s) => s.toLowerCase().replaceAll(
+    RegExp(r'高清|完整版|纯享|现场版?|4k|1080p|[^a-z0-9\u4e00-\u9fff]'),
+    '',
+  );
+  final x = clean(a.title), y = clean(b.title);
+  if (x.length < 4 || y.length < 4) return false;
+  if (a.durationSeconds > 0 &&
+      b.durationSeconds > 0 &&
+      (a.durationSeconds - b.durationSeconds).abs() >
+          max(10, a.durationSeconds * .15)) {
+    return false;
+  }
+  if (x == y) return true;
+  Set<String> grams(String s) => {
+    for (int i = 1; i < s.length; i++) s.substring(i - 1, i + 1),
+  };
+  final left = grams(x), right = grams(y);
+  return left.intersection(right).length >=
+      (a.owner.isNotEmpty && a.owner == b.owner ? .7 : .85) *
+          min(left.length, right.length);
 }
 
 // Keep the current BV anchored while looking up its neighbours in publication order.

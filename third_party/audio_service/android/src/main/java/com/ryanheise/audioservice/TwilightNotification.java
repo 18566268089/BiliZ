@@ -4,10 +4,12 @@ import android.app.Notification;
 import android.app.PendingIntent;
 import android.graphics.Bitmap;
 import android.os.Bundle;
+import android.os.SystemClock;
 import android.support.v4.media.MediaDescriptionCompat;
 import android.support.v4.media.MediaMetadataCompat;
 import android.support.v4.media.session.MediaSessionCompat;
 import android.support.v4.media.session.PlaybackStateCompat;
+import android.text.format.DateUtils;
 import android.view.View;
 import android.widget.RemoteViews;
 import androidx.core.app.NotificationCompat;
@@ -18,7 +20,7 @@ final class TwilightNotification {
     private TwilightNotification() {}
 
     static Notification build(AudioService service, NotificationCompat.Builder builder,
-            MediaSessionCompat session, MediaMetadataCompat metadata, Bitmap art,
+            MediaSessionCompat session, MediaMetadataCompat metadata, Bitmap art, Bitmap badgedArt,
             boolean playing, boolean systemCover) {
         // OriginOS owns the outer artwork slot, including its app badge.
         // The two RemoteViews must never reserve a second artwork column there.
@@ -39,13 +41,25 @@ final class TwilightNotification {
         builder.setContentTitle(title).setContentText(artist);
         PendingIntent open = session.getController().getSessionActivity();
         RemoteViews compact = layout(service, R.layout.bz_compact, title, artist, systemCover ? null : art, playing, open);
-        // Android can automatically open the first row in the shade. Supply a compact
-        // body for both slots so the mini player stays collapsed by default without a
-        // duplicate custom expand arrow.
-        RemoteViews big = layout(service, R.layout.bz_compact, title, artist, systemCover ? null : art, playing, open);
+        RemoteViews expanded = layout(service, R.layout.bz_expanded, title, artist, badgedArt, playing, open);
+        PlaybackStateCompat state = session.getController().getPlaybackState();
+        long now = SystemClock.elapsedRealtime();
+        long position = state == null ? 0 : Math.max(0, state.getPosition());
+        boolean ticking = playing && state != null && state.getState() == PlaybackStateCompat.STATE_PLAYING;
+        if (ticking && state.getLastPositionUpdateTime() > 0) {
+            position += Math.max(0, now - state.getLastPositionUpdateTime()) * state.getPlaybackSpeed();
+        }
+        long duration = metadata == null ? 0 : metadata.getLong(MediaMetadataCompat.METADATA_KEY_DURATION);
+        if (duration > 0) position = Math.min(duration, position);
+        expanded.setProgressBar(R.id.bz_progress, 1000,
+                duration > 0 ? (int) (position * 1000L / duration) : 0, false);
+        expanded.setChronometer(R.id.bz_clock, now - position, null, ticking);
+        expanded.setTextViewText(R.id.bz_duration, duration > 0 ? DateUtils.formatElapsedTime(duration / 1000) : "");
         return builder.setStyle(style).setColorized(false)
+                // Match the low-importance channel on pre-O devices. SystemUI owns expansion.
+                .setPriority(NotificationCompat.PRIORITY_LOW)
                 .setCustomContentView(compact)
-                .setCustomBigContentView(big)
+                .setCustomBigContentView(expanded)
                 .build();
     }
 

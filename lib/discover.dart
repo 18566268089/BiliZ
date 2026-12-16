@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'models.dart';
 import 'bili_api.dart';
 import 'ui_components.dart';
@@ -12,20 +13,25 @@ class Discover extends StatefulWidget {
     super.key,
     required this.api,
     required this.open,
+    this.onSearchResult,
     required this.settings,
     required this.openFeed,
     required this.mini,
+    this.refreshToken = 0,
   });
   final BiliApi api;
   final ValueChanged<Video> open;
+  final void Function(Video, String)? onSearchResult;
   final VoidCallback settings;
   final void Function(Video, List<Video>, int, bool) openFeed;
   final Widget mini;
+  final int refreshToken;
   @override
   State<Discover> createState() => _DiscoverState();
 }
 
 class _DiscoverState extends State<Discover> {
+  final scroll = ScrollController();
   Feed? feed;
   bool loading = false;
   int page = 0;
@@ -34,6 +40,27 @@ class _DiscoverState extends State<Discover> {
   void initState() {
     super.initState();
     refresh();
+  }
+
+  @override
+  void dispose() {
+    scroll.dispose();
+    super.dispose();
+  }
+
+  @override
+  void didUpdateWidget(covariant Discover oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.refreshToken != oldWidget.refreshToken) {
+      if (scroll.hasClients && scroll.offset > 0) {
+        scroll.animateTo(
+          0,
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOutCubic,
+        );
+      }
+      refresh();
+    }
   }
 
   Future<void> refresh() async {
@@ -86,6 +113,7 @@ class _DiscoverState extends State<Discover> {
                       builder: (_) => VideoSearch(
                         api: widget.api,
                         open: widget.open,
+                        onSearchResult: widget.onSearchResult,
                         mini: widget.mini,
                       ),
                     ),
@@ -104,6 +132,7 @@ class _DiscoverState extends State<Discover> {
           child: RefreshIndicator(
             onRefresh: refresh,
             child: ListView(
+              controller: scroll,
               physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.fromLTRB(16, 6, 16, 20),
               children: [
@@ -304,35 +333,87 @@ class VideoSearch extends StatefulWidget {
     super.key,
     required this.api,
     required this.open,
+    this.onSearchResult,
     required this.mini,
   });
   final BiliApi api;
   final ValueChanged<Video> open;
+  final void Function(Video, String)? onSearchResult;
   final Widget mini;
   @override
   State<VideoSearch> createState() => _SearchState();
 }
 
 class _SearchState extends State<VideoSearch> {
+  static const _historyKey = 'search.history.v1';
+  static const _orders = [
+    ('totalrank', '综合'),
+    ('click', '最多播放'),
+    ('pubdate', '最新发布'),
+  ];
+  final prefs = SharedPreferencesAsync();
   final query = TextEditingController();
   final items = <VideoCard>[];
+  final history = <String>[];
   String keyword = '';
+  String order = 'totalrank';
   int page = 0, request = 0;
   bool more = false, loading = false;
   String? error;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadHistory();
+  }
+
   @override
   void dispose() {
     query.dispose();
     super.dispose();
   }
 
-  Future<void> search({bool next = false}) async {
+  Future<void> _loadHistory() async {
+    try {
+      final saved = await prefs.getStringList(_historyKey);
+      if (saved != null && mounted) {
+        setState(() {
+          history
+            ..clear()
+            ..addAll(saved.where((e) => e.trim().isNotEmpty).take(15));
+        });
+      }
+    } catch (_) {
+      /* Ignore storage errors. */
+    }
+  }
+
+  Future<void> _saveHistory() async {
+    try {
+      await prefs.setStringList(_historyKey, history);
+    } catch (_) {
+      /* Ignore storage errors. */
+    }
+  }
+
+  void _recordHistory(String term) {
+    history.remove(term);
+    history.insert(0, term);
+    if (history.length > 15) {
+      history.removeRange(15, history.length);
+    }
+    _saveHistory();
+  }
+
+  Future<void> search({bool next = false, String? overrideOrder}) async {
     if (!next) {
       if (query.text.trim().isEmpty) {
         return;
       }
       FocusScope.of(context).unfocus();
       keyword = query.text.trim();
+      if (overrideOrder != null) order = overrideOrder;
+      _recordHistory(keyword);
       page = 0;
       items.clear();
     }
@@ -342,7 +423,7 @@ class _SearchState extends State<VideoSearch> {
       error = null;
     });
     try {
-      final data = await widget.api.search(keyword, page + 1);
+      final data = await widget.api.search(keyword, page + 1, order: order);
       if (id != request || !mounted) {
         return;
       }
@@ -369,6 +450,16 @@ class _SearchState extends State<VideoSearch> {
         autofocus: true,
         textInputAction: TextInputAction.search,
         onSubmitted: (_) => search(),
+        onChanged: (v) {
+          if (v.trim().isEmpty && keyword.isNotEmpty) {
+            setState(() {
+              keyword = '';
+              items.clear();
+              error = null;
+              more = false;
+            });
+          }
+        },
         decoration: InputDecoration(
           hintText: '搜索视频',
           prefixIcon: const Icon(Icons.search),
@@ -386,44 +477,105 @@ class _SearchState extends State<VideoSearch> {
       child: Column(
         children: [
           if (keyword.isNotEmpty)
-            const ListTile(
-              title: Text(
-                '视频结果',
-                style: TextStyle(fontWeight: FontWeight.bold),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 6),
+              child: Row(
+                children: [
+                  for (final option in _orders)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: ChoiceChip(
+                        label: Text(option.$2),
+                        showCheckmark: false,
+                        selected: order == option.$1,
+                        onSelected: (_) {
+                          if (order != option.$1) {
+                            search(overrideOrder: option.$1);
+                          }
+                        },
+                      ),
+                    ),
+                ],
               ),
-              trailing: Text('综合排序'),
             ),
           Expanded(
-            child: ListView.builder(
-              key: ValueKey(keyword),
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              itemCount: items.length + 1,
-              itemBuilder: (_, i) {
-                if (i == items.length) {
-                  return Center(
-                    child: loading
-                        ? const CircularProgressIndicator()
-                        : error != null || more
-                        ? TextButton(
-                            onPressed: () => search(next: true),
-                            child: Text(error == null ? '加载更多' : '$error · 重试'),
-                          )
-                        : Text(
-                            keyword.isEmpty
-                                ? '输入关键词搜索视频'
-                                : items.isEmpty
-                                ? '未找到相关视频'
-                                : '已加载全部结果',
-                          ),
-                  );
-                }
-                final card = items[i];
-                return VideoResultRow(
-                  card: card,
-                  onTap: () => widget.open(card.video),
-                );
-              },
-            ),
+            child: keyword.isEmpty
+                ? ListView(
+                    padding: const EdgeInsets.all(16),
+                    children: [
+                      if (history.isNotEmpty) ...[
+                        Row(
+                          children: [
+                            const Text(
+                              '搜索历史',
+                              style: TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            const Spacer(),
+                            TextButton(
+                              onPressed: () {
+                                setState(history.clear);
+                                _saveHistory();
+                              },
+                              child: const Text('清空'),
+                            ),
+                          ],
+                        ),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 6,
+                          children: [
+                            for (final term in history)
+                              InputChip(
+                                label: Text(term),
+                                onPressed: () {
+                                  query.text = term;
+                                  search();
+                                },
+                                onDeleted: () {
+                                  setState(() => history.remove(term));
+                                  _saveHistory();
+                                },
+                              ),
+                          ],
+                        ),
+                      ] else
+                        const Padding(
+                          padding: EdgeInsets.only(top: 32),
+                          child: Center(child: Text('输入关键词搜索视频')),
+                        ),
+                    ],
+                  )
+                : ListView.builder(
+                    key: ValueKey((keyword, order)),
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    itemCount: items.length + 1,
+                    itemBuilder: (_, i) {
+                      if (i == items.length) {
+                        return Center(
+                          child: loading
+                              ? const CircularProgressIndicator()
+                              : error != null || more
+                              ? TextButton(
+                                  onPressed: () => search(next: true),
+                                  child: Text(
+                                    error == null ? '加载更多' : '$error · 重试',
+                                  ),
+                                )
+                              : Text(items.isEmpty ? '未找到相关视频' : '已加载全部结果'),
+                        );
+                      }
+                      final card = items[i];
+                      return VideoResultRow(
+                        card: card,
+                        onTap: () => widget.onSearchResult == null
+                            ? widget.open(card.video)
+                            : widget.onSearchResult!(card.video, keyword),
+                      );
+                    },
+                  ),
           ),
           widget.mini,
         ],

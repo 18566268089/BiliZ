@@ -242,6 +242,12 @@ class SettingsPage extends StatelessWidget {
                       settings.unplug,
                       (v) => settings.unplug = v,
                     ),
+                    toggle(
+                      Icons.cloud_upload_outlined,
+                      '同步观看历史到 B 站',
+                      settings.syncHistory,
+                      (v) => settings.syncHistory = v,
+                    ),
                     link(
                       Icons.tune_rounded,
                       '竖屏推荐画像',

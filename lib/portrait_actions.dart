@@ -1,19 +1,173 @@
 part of 'watch.dart';
 
 extension _PortraitActions on _WatchState {
-  void recordCurrentWatch() {
-    if (watchRecorded || urls == null || selected == null) return;
+  void resetObservation() {
+    watchRecorded = false;
+    retryAddress = false;
+    meter = WatchMeter();
+    explicitScore = null;
+    warmedScore = 0;
+    loadedKey = null;
+    prefetchToken++;
+    prefetched = null;
+  }
+
+  void reward(double weight, {bool seed = true}) {
+    explicitScore = math.max(explicitScore ?? 0, weight);
+    unawaited(portraitProfile.recordAction(selected!, weight, addSeed: seed));
+    if (portrait && !leaving && author == null) unawaited(prefetchNext());
+  }
+
+  void recordCurrentWatch({bool skipped = false}) {
+    if (watchRecorded || loadedKey == null || loadedKey != selected?.key) {
+      return;
+    }
     watchRecorded = true;
-    final totalMs = duration > 0
-        ? duration
-        : selected!.durationSeconds * 1000;
+    final totalMs = duration > 0 ? duration : selected!.durationSeconds * 1000;
+    if (settings.remember && selected!.cid != null) {
+      unawaited(
+        videoProgress.save(
+          selected!.bvid,
+          cid: selected!.cid!,
+          ms: ms,
+          durationMs: totalMs,
+        ),
+      );
+    }
+    if (settings.syncHistory &&
+        info != null &&
+        selected!.cid != null &&
+        ms >= 5000) {
+      unawaited(
+        widget.api
+            .reportHistory(info!.aid, selected!.cid!, ms ~/ 1000)
+            .catchError((_) {}),
+      );
+    }
     unawaited(
       portraitProfile.recordWatch(
         selected!,
-        watchedMs: ms,
+        watchedMs: meter.elapsed,
+        coveredMs: meter.coverage,
+        replay: meter.replay,
+        skipped: skipped && streamError == null && !buffering,
+        interacted: explicitScore != null,
         durationMs: totalMs,
       ),
     );
+  }
+
+  Future<void> prefetchNext() async {
+    final f = flow;
+    if (!portrait || author != null || f == null || leaving || !foreground) {
+      return;
+    }
+    final token = ++prefetchToken;
+    final revision = portraitProfile.revision;
+    final quality = settings.videoQuality;
+    bool valid() =>
+        mounted &&
+        !leaving &&
+        foreground &&
+        token == prefetchToken &&
+        revision == portraitProfile.revision &&
+        f == flow &&
+        portrait &&
+        author == null &&
+        quality == settings.videoQuality;
+    try {
+      final queue = await f.preview(score: explicitScore ?? warmedScore);
+      if (!valid() || queue.isEmpty) return;
+      detailQueue.removeWhere((id, _) => !queue.any((v) => v.bvid == id));
+      for (final video in queue) {
+        if (!valid()) return;
+        try {
+          final detail = await detailQueue.putIfAbsent(
+            video.bvid,
+            () => widget.api.detail(video),
+          );
+          if (!valid()) return;
+          if (video != queue.first) continue;
+          final part = detail.parts.firstWhere(
+            (p) => p.cid == video.cid,
+            orElse: () => detail.parts.first,
+          );
+          final warm = prefetched;
+          if (warm != null &&
+              warm.key == part.key &&
+              warm.quality == quality &&
+              playClock.elapsedMilliseconds - warm.time < 120000) {
+            continue;
+          }
+          final pair = await widget.api.streams(part, qn: quality);
+          if (!valid()) return;
+          prefetched = (
+            key: part.key,
+            quality: quality,
+            time: playClock.elapsedMilliseconds,
+            urls: pair,
+          );
+          await channel?.invokeMethod<void>('warm', {
+            'video': pair.video.toString(),
+            'audio': pair.audio.toString(),
+          });
+        } catch (_) {
+          if (valid()) detailQueue.remove(video.bvid);
+        }
+      }
+    } catch (_) {
+      // Speculative requests must never interrupt current playback.
+    }
+  }
+
+  Future<void> dislike() async {
+    final current = selected;
+    if (!portrait || author != null || current == null || navigating || busy) {
+      return;
+    }
+    final action = await showModalBottomSheet<int>(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          children: [
+            const ListTile(
+              title: Text(
+                '减少推荐',
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              ),
+            ),
+            ListTile(
+              leading: const Icon(Icons.thumb_down_off_alt_rounded),
+              title: const Text('不感兴趣'),
+              subtitle: const Text('降低类似主题与内容权重'),
+              onTap: () => Navigator.pop(ctx, 1),
+            ),
+            if (current.owner.isNotEmpty)
+              ListTile(
+                leading: const Icon(Icons.block_rounded),
+                title: Text('屏蔽 UP 主：${current.owner}'),
+                subtitle: const Text('竖屏不再推荐该作者的视频（可在画像中解除）'),
+                onTap: () => Navigator.pop(ctx, 2),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (action == null || !mounted) return;
+    watchRecorded = true;
+    if (action == 2 && current.owner.isNotEmpty) {
+      await portraitProfile.blockCreator(current.owner);
+      if (mounted) notice(context, '已屏蔽 ${current.owner}');
+    } else {
+      await portraitProfile.dislikeVideo(current);
+      if (mounted) notice(context, '已减少此类推荐');
+    }
+    prefetched = null;
+    if (mounted) {
+      await move(1);
+    }
   }
 
   Future<void> openProfileSheet() async {
@@ -48,11 +202,15 @@ extension _PortraitActions on _WatchState {
           widget.feed ?? [],
           widget.initialPage,
           selected!,
+          entry: widget.entry,
+          query: widget.query,
         );
       }
       updateFavorite();
       if (urls == null) {
         start(0, true);
+      } else {
+        unawaited(prefetchNext());
       }
     }
     redraw();
@@ -109,7 +267,7 @@ extension _PortraitActions on _WatchState {
     }
     final a = AuthorFeed(widget.api, selected!, info!, ms, playing);
     author = a;
-    unawaited(portraitProfile.recordAction(selected!, 1.5, addSeed: false));
+    reward(3, seed: false);
     controls = true;
     locating = a.locate().then((_) => true, onError: (_) => false);
     locating!.then((ok) {
@@ -173,11 +331,34 @@ extension _PortraitActions on _WatchState {
       if (!mounted || navigationId != token) {
         return;
       }
-      final video = await (a?.target(delta) ?? flow!.target(delta));
+      final feedback = watchRecorded
+          ? -10.0
+          : explicitScore ??
+                (buffering || streamError != null
+                    ? 0.0
+                    : watchScore(
+                        meter.elapsed,
+                        meter.coverage,
+                        duration,
+                        replay: meter.replay,
+                      ));
+      final video =
+          await (a?.target(delta) ?? flow!.target(delta, score: feedback));
       if (!mounted || navigationId != token) {
         return;
       }
-      final detail = await widget.api.detail(video);
+      final queued = a == null ? detailQueue.remove(video.bvid) : null;
+      final WatchInfo detail;
+      try {
+        detail = queued == null
+            ? await widget.api.detail(video)
+            : await queued.catchError((_) => widget.api.detail(video));
+      } catch (_) {
+        if (mounted && a == null && delta > 0 && navigationId == token) {
+          flow!.rejectUnavailable(video);
+        }
+        rethrow;
+      }
       if (!mounted || navigationId != token || leaving) {
         return;
       }
@@ -190,12 +371,23 @@ extension _PortraitActions on _WatchState {
         (v) => v.cid == video.cid,
         orElse: () => detail.parts.first,
       );
+      final warm = prefetched;
+      final cached =
+          a == null &&
+              warm != null &&
+              warm.key == part.key &&
+              warm.quality == settings.videoQuality &&
+              playClock.elapsedMilliseconds - warm.time < 120000
+          ? warm.urls
+          : null;
       final returning = a != null && a.entry.bvid == part.bvid;
       await switchTo(
         detail,
         returning ? a.entry : part,
         returning ? a.ms : 0,
         returning ? a.playing : true,
+        preloaded: cached,
+        skipped: a == null && delta > 0,
       );
     } catch (e) {
       if (mounted && navigationId == token) {
@@ -209,9 +401,15 @@ extension _PortraitActions on _WatchState {
     }
   }
 
-  Future<void> switchTo(WatchInfo detail, Video part, int at, bool play) async {
-    recordCurrentWatch();
-    watchRecorded = false;
+  Future<void> switchTo(
+    WatchInfo detail,
+    Video part,
+    int at,
+    bool play, {
+    StreamPair? preloaded,
+    bool skipped = false,
+  }) async {
+    recordCurrentWatch(skipped: skipped);
     final token = ++generation;
     timer?.cancel();
     boost(false);
@@ -221,6 +419,7 @@ extension _PortraitActions on _WatchState {
     if (!mounted || token != generation || leaving) {
       return;
     }
+    resetObservation();
     busy = false;
     buffering = false;
     dragging = null;
@@ -235,7 +434,7 @@ extension _PortraitActions on _WatchState {
     settingsOpen = side = false;
     detailTabs.index = 0;
     updateFavorite();
-    await start(at, play);
+    await start(at, play, preloaded: preloaded);
   }
 
   Future<void> updateFavorite() async {
@@ -354,8 +553,8 @@ extension _PortraitActions on _WatchState {
         return;
       }
       membership = (folders: data.folders, selected: picked);
-      if (picked.isNotEmpty && selected != null) {
-        unawaited(portraitProfile.recordAction(selected!, 3.0));
+      if (picked.difference(data.selected).isNotEmpty && selected != null) {
+        reward(6);
       }
       notice(context, picked.isEmpty ? '已取消收藏' : '已更新 B 站收藏');
     } catch (e) {
@@ -689,9 +888,7 @@ class _WorksState extends State<_WorksSheet> {
                                         error == null ? '加载更多' : '$error · 重试',
                                       ),
                                     )
-                                  : Text(
-                                      items.isEmpty ? '暂无公开作品' : '已加载全部作品',
-                                    ),
+                                  : Text(items.isEmpty ? '暂无公开作品' : '已加载全部作品'),
                             ),
                           ),
                         ),

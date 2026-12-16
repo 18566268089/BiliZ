@@ -231,6 +231,12 @@ extension _PortraitControls on _WatchState {
               saved ? () => notice(context, '已在播放列表中') : save,
             ),
             portraitButton('只听音频', Icons.headphones, listen),
+            if (a == null)
+              portraitButton(
+                '不感兴趣',
+                Icons.thumb_down_off_alt_rounded,
+                dislike,
+              ),
           ],
         ),
       ),

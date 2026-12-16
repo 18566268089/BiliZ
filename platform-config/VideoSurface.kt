@@ -5,7 +5,6 @@ import android.view.Gravity
 import android.view.TextureView
 import android.widget.FrameLayout
 import androidx.media3.common.*
-import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.MergingMediaSource
 import androidx.media3.exoplayer.source.ProgressiveMediaSource
@@ -23,6 +22,7 @@ class VideoSurface(context: Context, messenger: BinaryMessenger, id: Int) : Plat
     private val root = FrameLayout(context)
     private val texture = TextureView(context)
     private val channel = MethodChannel(messenger, "bili/video/$id")
+    private val warmup = VideoWarmup(context)
     private val player = ExoPlayer.Builder(context).build()
     private var ratio = 16f / 9
     private fun fit() {
@@ -51,9 +51,7 @@ class VideoSurface(context: Context, messenger: BinaryMessenger, id: Int) : Plat
                 val wasPlaying = player.playWhenReady && player.playbackState != Player.STATE_ENDED
                 when (call.method) {
                     "load" -> {
-                        val http = DefaultHttpDataSource.Factory().setUserAgent("Mozilla/5.0")
-                            .setDefaultRequestProperties(mapOf("Referer" to "https://www.bilibili.com/"))
-                        val factory = ProgressiveMediaSource.Factory(http)
+                        val factory = ProgressiveMediaSource.Factory(warmup.playback())
                         fun source(key: String) = factory.createMediaSource(MediaItem.fromUri(call.argument<String>(key)!!))
                         player.setPlaybackSpeed(1f)
                         player.setMediaSource(MergingMediaSource(source("video"), source("audio")),
@@ -68,11 +66,17 @@ class VideoSurface(context: Context, messenger: BinaryMessenger, id: Int) : Plat
                     "pause", "transfer" -> player.pause()
                     "speed" -> player.setPlaybackSpeed(if (call.arguments == true) 2f else 1f)
                     "seek" -> player.seekTo((call.arguments as Number).toLong())
+                    "warm" -> {
+                        warmup.prepare(listOfNotNull(call.argument<String>("video"), call.argument<String>("audio")))
+                        result.success(null)
+                        return@setMethodCallHandler
+                    }
                     "snapshot" -> Unit
                     else -> return@setMethodCallHandler result.notImplemented()
                 }
                 result.success(mapOf("ms" to player.currentPosition, "duration" to player.duration.coerceAtLeast(0),
                     "play" to if (call.method == "transfer") wasPlaying else (player.playWhenReady && player.playbackState != Player.STATE_ENDED),
+                    "active" to player.isPlaying, "ended" to (player.playbackState == Player.STATE_ENDED),
                     "loading" to (player.playbackState == Player.STATE_BUFFERING),
                     "error" to player.playerError?.errorCodeName))
             } catch (e: Exception) {
@@ -83,6 +87,7 @@ class VideoSurface(context: Context, messenger: BinaryMessenger, id: Int) : Plat
     override fun getView() = root
     override fun dispose() {
         channel.setMethodCallHandler(null)
+        warmup.release()
         player.release()
     }
 }

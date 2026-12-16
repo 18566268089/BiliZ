@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:math';
+import 'package:flutter/foundation.dart' show ValueNotifier;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart'
     show AppLifecycleListener, WidgetsBinding, AppLifecycleState;
@@ -13,6 +14,8 @@ import 'bili_api.dart';
 import 'batch_logic.dart';
 import 'media_presentation.dart';
 import 'models.dart';
+
+typedef SleepTimerState = ({bool active, bool afterTrack, Duration remaining});
 
 class BiliPlayer extends BaseAudioHandler with QueueHandler, SeekHandler {
   BiliPlayer(this.api) {
@@ -54,6 +57,63 @@ class BiliPlayer extends BaseAudioHandler with QueueHandler, SeekHandler {
       '${_player.processingState.name} / playing=${_player.playing}';
   final AudioPlayer _player = AudioPlayer(handleInterruptions: false);
   Timer? _checkpoint;
+  Timer? _sleepTick;
+  DateTime? _sleepUntil;
+  final ValueNotifier<SleepTimerState> sleepTimer = ValueNotifier((
+    active: false,
+    afterTrack: false,
+    remaining: Duration.zero,
+  ));
+
+  void setSleepMinutes(int minutes) {
+    if (minutes <= 0) {
+      cancelSleepTimer();
+      return;
+    }
+    _sleepTick?.cancel();
+    _sleepUntil = DateTime.now().add(Duration(minutes: minutes));
+    sleepTimer.value = (
+      active: true,
+      afterTrack: false,
+      remaining: Duration(minutes: minutes),
+    );
+    _sleepTick = Timer.periodic(const Duration(seconds: 1), (_) {
+      final until = _sleepUntil;
+      if (until == null) return;
+      final left = until.difference(DateTime.now());
+      if (left <= Duration.zero) {
+        cancelSleepTimer();
+        unawaited(pause());
+        customEvent.add('定时关闭已触发，已暂停播放');
+      } else {
+        sleepTimer.value = (active: true, afterTrack: false, remaining: left);
+      }
+    });
+  }
+
+  void setSleepAfterTrack() {
+    _sleepTick?.cancel();
+    _sleepTick = null;
+    _sleepUntil = null;
+    sleepTimer.value = (
+      active: true,
+      afterTrack: true,
+      remaining: Duration.zero,
+    );
+  }
+
+  void cancelSleepTimer() {
+    _sleepTick?.cancel();
+    _sleepTick = null;
+    _sleepUntil = null;
+    if (sleepTimer.value.active) {
+      sleepTimer.value = (
+        active: false,
+        afterTrack: false,
+        remaining: Duration.zero,
+      );
+    }
+  }
   bool _interrupted = false;
   String? _resumeId;
   Duration _startAt = Duration.zero;
@@ -374,7 +434,11 @@ class BiliPlayer extends BaseAudioHandler with QueueHandler, SeekHandler {
     }
     _transitioning = true;
     try {
-      if (repeat == AudioServiceRepeatMode.one) {
+      if (sleepTimer.value.afterTrack) {
+        cancelSleepTimer();
+        await pause();
+        customEvent.add('当前曲目播完，已定时暂停');
+      } else if (repeat == AudioServiceRepeatMode.one) {
         await playAt(index);
       } else if (shuffle ||
           index + 1 < tracks.length ||
@@ -481,6 +545,7 @@ class BiliPlayer extends BaseAudioHandler with QueueHandler, SeekHandler {
     _interrupted = false;
     _resumeId = null;
     _checkpoint?.cancel();
+    cancelSleepTimer();
     _resolving = false;
     _wantedPlay = false;
     _failed = false;

@@ -2,12 +2,14 @@ import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart' show ChangeNotifier;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
-import 'models.dart';
 import 'community_data.dart';
+import 'lyrics.dart';
+import 'models.dart';
 
-class BiliApi {
+class BiliApi with ChangeNotifier {
   BiliApi({HttpClientAdapter? adapter}) {
     if (adapter != null) _http.httpClientAdapter = adapter;
   }
@@ -26,6 +28,14 @@ class BiliApi {
   String _cookie = '';
   int? uid;
   String? name;
+  String? _wbiRaw;
+  DateTime? _wbiAt;
+  static const _wbiTtl = Duration(hours: 4);
+
+  void _invalidateWbi() {
+    _wbiRaw = null;
+    _wbiAt = null;
+  }
 
   Future<void> restore() async {
     _cookie = await _storage.read(key: 'bili_session') ?? '';
@@ -68,9 +78,11 @@ class BiliApi {
             result['code'] == -101 &&
             result['data']?['wbi_img'] is Map)) {
       if (result['code'] == -101) {
-        if (candidateSession == null) {
+        if (candidateSession == null && (uid != null || name != null)) {
           uid = null;
           name = null;
+          _invalidateWbi();
+          notifyListeners();
         }
         throw const BiliException('登录已过期，请重新登录');
       }
@@ -86,6 +98,7 @@ class BiliApi {
     if (data['isLogin'] != true) throw const BiliException('请先登录B站');
     uid = data['mid'] as int;
     name = data['uname'] as String;
+    notifyListeners();
   }
 
   Future<bool> acceptSession(String cookie, {bool Function()? isActive}) async {
@@ -105,6 +118,8 @@ class BiliApi {
     _cookie = cookie;
     uid = accountId;
     name = accountName;
+    _invalidateWbi();
+    notifyListeners();
     return true;
   }
 
@@ -112,7 +127,9 @@ class BiliApi {
     _cookie = '';
     uid = null;
     name = null;
+    _invalidateWbi();
     await _storage.delete(key: 'bili_session');
+    notifyListeners();
   }
 
   Future<Map<String, dynamic>> createQr() => _get(
@@ -179,6 +196,58 @@ class BiliApi {
           cover: item['cover'] as String? ?? '',
         ),
     ];
+  }
+
+  Future<List<FavoriteFolder>> subscribedFolders() async {
+    if (uid == null) return const [];
+    final results = <FavoriteFolder>[];
+    for (int page = 1; page <= 5; page++) {
+      final data = await _get(
+        'https://api.bilibili.com/x/v3/fav/folder/collected/list',
+        {'pn': page, 'ps': 20, 'up_mid': uid, 'platform': 'web'},
+      );
+      final list = (data['list'] as List? ?? []).whereType<Map>().toList();
+      for (final item in list) {
+        final id = item['id'];
+        final title = item['title'];
+        if (id is! int || title is! String) continue;
+        // Skip invalid / deleted collections (attr & 1 == 1 or media_count <= 0).
+        if ((item['media_count'] as int? ?? 0) <= 0) continue;
+        results.add(
+          FavoriteFolder(
+            id,
+            title,
+            item['media_count'] as int? ?? 0,
+            cover: item['cover'] as String? ?? '',
+            subscribed: true,
+          ),
+        );
+      }
+      if (data['has_more'] != true || list.isEmpty) break;
+    }
+    return results;
+  }
+
+  Future<List<Video>> watchLater() async {
+    if (uid == null) throw const BiliException('请先登录');
+    final data = await _get(
+      'https://api.bilibili.com/x/v2/history/toview/web',
+    );
+    return parseWatchLater(data);
+  }
+
+  Future<HistoryPage> history({int max = 0, int viewAt = 0}) async {
+    if (uid == null) throw const BiliException('请先登录');
+    final data = await _get(
+      'https://api.bilibili.com/x/web-interface/history/cursor',
+      {
+        'ps': 20,
+        'business': 'archive',
+        if (max > 0) 'max': max,
+        if (viewAt > 0) 'view_at': viewAt,
+      },
+    );
+    return parseHistoryPage(data);
   }
 
   Future<FavoritePage> favorites(int folder, int page) async {
@@ -456,6 +525,10 @@ class BiliApi {
     } on Exception {
       // The public popular feed is labeled separately when personal recommendations fail.
     }
+    return popularVideos(page);
+  }
+
+  Future<Feed> popularVideos(int page) async {
     final data = await _get(
       'https://api.bilibili.com/x/web-interface/popular',
       {'pn': page, 'ps': 20},
@@ -463,11 +536,15 @@ class BiliApi {
     return (items: parseCards(data['list']), popular: true);
   }
 
-  Future<SearchPage> search(String keyword, int page) async {
+  Future<SearchPage> search(
+    String keyword,
+    int page, {
+    String order = 'totalrank',
+  }) async {
     final data = await _signed('web-interface/wbi/search/type', {
       'search_type': 'video',
       'keyword': keyword.trim(),
-      'order': 'totalrank',
+      'order': order,
       'page': page,
       'page_size': 20,
     });
@@ -478,13 +555,74 @@ class BiliApi {
     );
   }
 
+  Future<void> reportHistory(int aid, int cid, int playedSeconds) async {
+    if (uid == null || aid <= 0 || cid <= 0 || playedSeconds < 5) return;
+    await _post('click-interface/web/heartbeat', {
+      'aid': aid,
+      'cid': cid,
+      'played_time': playedSeconds,
+    });
+  }
+
+  Future<Lyrics?> subtitles(String bvid, int cid) async {
+    if (bvid.isEmpty || cid <= 0) return null;
+    final data = await _signed('player/wbi/v2', {'bvid': bvid, 'cid': cid});
+    final list = (data['subtitle']?['subtitles'] as List? ?? [])
+        .whereType<Map>()
+        .where((m) => (m['subtitle_url'] ?? '').toString().trim().isNotEmpty)
+        .toList();
+    if (list.isEmpty) return null;
+    Map picked = list.first;
+    for (final m in list) {
+      final lan = (m['lan'] ?? '').toString().toLowerCase();
+      if (lan == 'zh-cn' || lan == 'ai-zh' || lan.startsWith('zh')) {
+        picked = m;
+        break;
+      }
+    }
+    var url = picked['subtitle_url'].toString().trim();
+    if (url.startsWith('//')) url = 'https:$url';
+    if (!url.startsWith('https://') && !url.startsWith('http://')) return null;
+    final res = await _http.get<dynamic>(
+      url,
+      options: Options(headers: {'Cookie': _cookie}),
+    );
+    final body = res.data is String ? jsonDecode(res.data as String) : res.data;
+    if (body is! Map) return null;
+    return parseBiliSubtitle(body);
+  }
+
   Future<Map<String, dynamic>> _signed(
     String path,
     Map<String, dynamic> params,
-  ) async =>
-      _get('https://api.bilibili.com/x/$path', await _signedQuery(params));
+  ) async {
+    final usedCache = _wbiRaw != null;
+    try {
+      return await _get(
+        'https://api.bilibili.com/x/$path',
+        await _signedQuery(params),
+      );
+    } on BiliException {
+      if (!usedCache) rethrow;
+      _invalidateWbi();
+      return _get(
+        'https://api.bilibili.com/x/$path',
+        await _signedQuery(params, refresh: true),
+      );
+    }
+  }
 
-  Future<Map<String, dynamic>> _signedQuery(Map<String, dynamic> params) async {
+  Future<Map<String, dynamic>> _signedQuery(
+    Map<String, dynamic> params, {
+    bool refresh = false,
+  }) async {
+    final now = DateTime.now();
+    if (!refresh &&
+        _wbiRaw != null &&
+        _wbiAt != null &&
+        now.difference(_wbiAt!) < _wbiTtl) {
+      return signWbi(params, _wbiRaw!);
+    }
     final nav = await _get(
       'https://api.bilibili.com/x/web-interface/nav',
       null,
@@ -500,10 +638,12 @@ class BiliApi {
     String stem(String url) =>
         Uri.tryParse(url)?.path.split('/').last.split('.').first ?? '';
     final raw = stem(images['img_url']) + stem(images['sub_url']);
+    _wbiRaw = raw;
+    _wbiAt = now;
     return signWbi(params, raw);
   }
 
-  Future<Map<String, dynamic>> _playData(Video video) {
+  Future<Map<String, dynamic>> _playData(Video video, {int qn = 64}) {
     if (video.cid == null) {
       throw const BiliException('缺少分P信息，请重新添加视频');
     }
@@ -513,15 +653,22 @@ class BiliApi {
       'fnval': 4048,
       'fnver': 0,
       'fourk': 1,
-      'qn': 64,
+      'qn': qn,
     });
   }
 
-  Future<StreamPair> streams(Video video) async =>
-      parseStreams(await _playData(video));
+  Future<StreamPair> streams(Video video, {int qn = 64}) async =>
+      parseStreams(await _playData(video, qn: qn), preferredQn: qn);
   Future<Uri> audio(Video video, {bool forScan = false}) async =>
       _audio(await _playData(video), forScan);
 }
+
+typedef HistoryPage = ({
+  List<Video> videos,
+  int max,
+  int viewAt,
+  bool hasMore,
+});
 
 typedef StreamPair = ({Uri video, Uri audio});
 typedef VideoCard = ({Video video, int views});
@@ -638,7 +785,77 @@ WatchInfo parseDetail(Map<String, dynamic> data, Video video) {
   );
 }
 
-StreamPair parseStreams(Map<String, dynamic> data) {
+List<Video> parseWatchLater(Map<String, dynamic> data) {
+  final videos = <Video>[];
+  final seen = <String>{};
+  for (final row in (data['list'] as List? ?? []).whereType<Map>()) {
+    final bvid = row['bvid'];
+    if (bvid is! String || !bvid.startsWith('BV') || !seen.add(bvid)) continue;
+    videos.add(
+      Video(
+        bvid: bvid,
+        title: (row['title'] ?? '').toString(),
+        cover: (row['pic'] ?? '').toString(),
+        owner: (row['owner']?['name'] ?? '').toString(),
+        cid: row['cid'] is int ? row['cid'] as int : null,
+        durationSeconds: _number(row['duration']),
+        partCount: _number(row['videos']),
+      ),
+    );
+  }
+  return videos;
+}
+
+HistoryPage parseHistoryPage(Map<String, dynamic> data) {
+  final videos = <Video>[];
+  final seen = <String>{};
+  for (final row in (data['list'] as List? ?? []).whereType<Map>()) {
+    final history = row['history'];
+    if (history is! Map || history['business'] != 'archive') continue;
+    final bvid = history['bvid'];
+    if (bvid is! String || !bvid.startsWith('BV') || !seen.add(bvid)) continue;
+    videos.add(
+      Video(
+        bvid: bvid,
+        title: (row['title'] ?? '').toString(),
+        cover: (row['cover'] ?? '').toString(),
+        owner: (row['author_name'] ?? '').toString(),
+        cid: history['cid'] is int ? history['cid'] as int : null,
+        durationSeconds: _number(row['duration']),
+        partCount: _number(row['videos']),
+      ),
+    );
+  }
+  final cursor = data['cursor'];
+  final nextMax = cursor is Map ? _number(cursor['max']) : 0;
+  final nextViewAt = cursor is Map ? _number(cursor['view_at']) : 0;
+  return (
+    videos: videos,
+    max: nextMax,
+    viewAt: nextViewAt,
+    hasMore: videos.isNotEmpty && nextMax > 0 && nextViewAt > 0,
+  );
+}
+
+Lyrics? parseBiliSubtitle(Map data) {
+  final rows = data['body'];
+  if (rows is! List) return null;
+  final cues = <Cue>[];
+  for (final row in rows.whereType<Map>()) {
+    final content = (row['content'] ?? '').toString().trim();
+    final from = row['from'];
+    final to = row['to'];
+    if (content.isEmpty || from is! num || to is! num) continue;
+    final start = (from * 1000).round();
+    final end = (to * 1000).round();
+    if (start >= 0 && end > start) {
+      cues.add(Cue(content, start, end));
+    }
+  }
+  return cues.isEmpty ? null : Lyrics(cues);
+}
+
+StreamPair parseStreams(Map<String, dynamic> data, {int preferredQn = 64}) {
   final videos =
       (data['dash']?['video'] as List? ?? [])
           .whereType<Map>()
@@ -654,7 +871,7 @@ StreamPair parseStreams(Map<String, dynamic> data) {
     throw const BiliException('没有可用的 H.264 视频流，请检查账号权限或切换到音频');
   }
   final best = videos.firstWhere(
-    (v) => _number(v['id']) <= 64,
+    (v) => _number(v['id']) <= preferredQn,
     orElse: () => videos.last,
   );
   return (

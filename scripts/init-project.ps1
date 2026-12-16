@@ -16,6 +16,7 @@ try {
     Copy-Item -LiteralPath (Join-Path $projectRoot 'platform-config\network_security_config.xml') -Destination $resources -Force
     Copy-Item -LiteralPath (Join-Path $projectRoot 'platform-config/MainActivity.kt') -Destination (Join-Path $projectRoot 'android/app/src/main/kotlin/com/bilivideo/bili_audio/MainActivity.kt') -Force
     Copy-Item -LiteralPath (Join-Path $projectRoot 'platform-config/VideoSurface.kt') -Destination (Join-Path $projectRoot 'android/app/src/main/kotlin/com/bilivideo/bili_audio/VideoSurface.kt') -Force
+    Copy-Item -LiteralPath (Join-Path $projectRoot 'platform-config/VideoWarmup.kt') -Destination (Join-Path $projectRoot 'android/app/src/main/kotlin/com/bilivideo/bili_audio/VideoWarmup.kt') -Force
     $drawable = Join-Path $projectRoot 'android\app\src\main\res\drawable'
     New-Item -ItemType Directory -Force -Path $drawable | Out-Null
     Copy-Item -LiteralPath (Join-Path $projectRoot 'platform-config\ic_stat_bili_audio.xml') -Destination $drawable -Force

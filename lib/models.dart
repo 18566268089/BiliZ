@@ -37,10 +37,17 @@ class Video {
 }
 
 class FavoriteFolder {
-  const FavoriteFolder(this.id, this.title, this.count, {this.cover = ''});
+  const FavoriteFolder(
+    this.id,
+    this.title,
+    this.count, {
+    this.cover = '',
+    this.subscribed = false,
+  });
   final int id, count;
   final String title;
   final String cover;
+  final bool subscribed;
 }
 
 class FavoritePage {

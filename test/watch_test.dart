@@ -3,9 +3,11 @@ import 'package:shared_preferences_platform_interface/shared_preferences_async_p
 import 'package:audio_service/audio_service.dart';
 import 'package:bili_audio/bili_api.dart';
 import 'package:bili_audio/discover.dart';
+import 'package:bili_audio/local_history.dart';
 import 'package:bili_audio/models.dart';
 import 'package:bili_audio/player.dart';
 import 'package:bili_audio/portrait_profile.dart';
+import 'package:bili_audio/video_progress.dart';
 import 'package:bili_audio/watch.dart';
 import 'package:bili_audio/community_data.dart';
 import 'package:bili_audio/danmaku.dart';
@@ -68,12 +70,16 @@ class _Api extends BiliApi {
   @override
   Future<void> like(int aid, Reply item) async {}
   @override
-  Future<StreamPair> streams(Video v) async => (
+  Future<StreamPair> streams(Video v, {int qn = 64}) async => (
     video: Uri.parse('https://video.test/${v.cid}'),
     audio: Uri.parse('https://audio.test/${v.cid}'),
   );
   @override
-  Future<SearchPage> search(String keyword, int page) async => (
+  Future<SearchPage> search(
+    String keyword,
+    int page, {
+    String order = 'totalrank',
+  }) async => (
     items: [(video: Video(bvid: 'BV$page', title: '$keyword$page'), views: 42)],
     more: page == 1,
   );
@@ -83,6 +89,11 @@ const second = Video(bvid: 'BV2', title: '下一条推荐');
 const third = Video(bvid: 'BV3', title: '作者作品');
 
 class _PortraitApi extends _Api {
+  @override
+  Future<Feed> popularVideos(int page) async => (items: <VideoCard>[], popular: true);
+  @override
+  Future<Feed> recommendations(int page) async => (items: <VideoCard>[], popular: false);
+
   Set<int> chosen = {};
   @override
   Future<Creator> creator(int mid) async => (fans: 53, bio: '你好', face: '');
@@ -139,6 +150,8 @@ void main() {
     SharedPreferencesAsyncPlatform.instance =
         InMemorySharedPreferencesAsync.withData({});
     portraitProfile.resetForTest();
+    videoProgress.resetForTest();
+    localHistory.resetForTest();
   });
   test('Settings persist and unauthenticated actions fail locally', () async {
     final api = BiliApi();
