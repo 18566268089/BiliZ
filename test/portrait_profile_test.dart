@@ -490,4 +490,24 @@ void main() {
     // Manual interest keyword is preserved when clearing learned watch profile.
     expect(profile.interests, ['科普']);
   });
+
+  test(
+    'PortraitFeed keeps prefetched head stable across positive score changes',
+    () async {
+      final api = _FakeFeedApi();
+      const start = Video(bvid: 'start', title: '音乐');
+      const home = Video(bvid: 'home', title: '首页推荐');
+      final feed = PortraitFeed(
+        api,
+        [home],
+        0,
+        start,
+        profile: PortraitProfile(),
+        random: _FirstDraw(),
+      );
+      final warmed = (await feed.preview(score: 0)).first;
+      final swiped = await feed.target(1, score: 2.5);
+      expect(swiped.bvid, warmed.bvid);
+    },
+  );
 }

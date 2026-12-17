@@ -9,7 +9,9 @@ extension _PortraitActions on _WatchState {
     warmedScore = 0;
     loadedKey = null;
     prefetchToken++;
-    prefetched = null;
+    nextPreviewVideo = null;
+    final now = playClock.elapsedMilliseconds;
+    prefetchedStreams.removeWhere((_, e) => now - e.time >= 120000);
   }
 
   void reward(double weight, {bool seed = true}) {
@@ -78,8 +80,15 @@ extension _PortraitActions on _WatchState {
     try {
       final queue = await f.preview(score: explicitScore ?? warmedScore);
       if (!valid() || queue.isEmpty) return;
+      nextPreviewVideo = queue.first;
+      final coverUrl = queue.first.cover.replaceFirst('http://', 'https://');
+      if (coverUrl.startsWith('https://') && mounted) {
+        unawaited(
+          precacheImage(NetworkImage(coverUrl), context).catchError((_) {}),
+        );
+      }
       detailQueue.removeWhere((id, _) => !queue.any((v) => v.bvid == id));
-      for (final video in queue) {
+      Future<void> prepareOne(Video video, {required bool warmNative}) async {
         if (!valid()) return;
         try {
           final detail = await detailQueue.putIfAbsent(
@@ -87,33 +96,48 @@ extension _PortraitActions on _WatchState {
             () => widget.api.detail(video),
           );
           if (!valid()) return;
-          if (video != queue.first) continue;
           final part = detail.parts.firstWhere(
             (p) => p.cid == video.cid,
             orElse: () => detail.parts.first,
           );
-          final warm = prefetched;
-          if (warm != null &&
-              warm.key == part.key &&
-              warm.quality == quality &&
-              playClock.elapsedMilliseconds - warm.time < 120000) {
-            continue;
+          final cached = prefetchedStreams[part.key];
+          final now = playClock.elapsedMilliseconds;
+          final StreamPair pair;
+          if (cached != null &&
+              cached.quality == quality &&
+              now - cached.time < 120000) {
+            pair = cached.urls;
+          } else {
+            pair = await widget.api.streams(part, qn: quality);
+            if (!valid()) return;
+            prefetchedStreams[part.key] = (
+              quality: quality,
+              time: playClock.elapsedMilliseconds,
+              urls: pair,
+            );
+            while (prefetchedStreams.length > 4) {
+              prefetchedStreams.remove(prefetchedStreams.keys.first);
+            }
           }
-          final pair = await widget.api.streams(part, qn: quality);
-          if (!valid()) return;
-          prefetched = (
-            key: part.key,
-            quality: quality,
-            time: playClock.elapsedMilliseconds,
-            urls: pair,
-          );
-          await channel?.invokeMethod<void>('warm', {
-            'video': pair.video.toString(),
-            'audio': pair.audio.toString(),
-          });
+          if (warmNative && valid()) {
+            await channel?.invokeMethod<void>('warm', {
+              'video': pair.video.toString(),
+              'audio': pair.audio.toString(),
+            });
+          }
         } catch (_) {
           if (valid()) detailQueue.remove(video.bvid);
         }
+      }
+
+      final targets = queue.take(2).toList();
+      await Future.wait([
+        for (var i = 0; i < targets.length; i++)
+          prepareOne(targets[i], warmNative: i == 0),
+      ]);
+      for (final video in queue.skip(2)) {
+        if (!valid()) return;
+        detailQueue.putIfAbsent(video.bvid, () => widget.api.detail(video));
       }
     } catch (_) {
       // Speculative requests must never interrupt current playback.
@@ -164,7 +188,8 @@ extension _PortraitActions on _WatchState {
       await portraitProfile.dislikeVideo(current);
       if (mounted) notice(context, '已减少此类推荐');
     }
-    prefetched = null;
+    nextPreviewVideo = null;
+    prefetchedStreams.clear();
     if (mounted) {
       await move(1);
     }
@@ -173,6 +198,41 @@ extension _PortraitActions on _WatchState {
   Future<void> openProfileSheet() async {
     if (navigating || busy || saving) return;
     await showPortraitProfileSheet(context);
+  }
+
+  void openCreatorPage() {
+    final detail = info;
+    final current = selected;
+    if (detail == null || current == null || detail.author <= 0) {
+      notice(context, '暂无作者主页');
+      return;
+    }
+    openDetailRoute(
+      _CreatorPage(
+        api: widget.api,
+        info: detail,
+        current: current,
+        showLocate: playing && urls != null,
+        buildWatch: (target, feed) => childWatch(target, feed),
+      ),
+    );
+  }
+
+  void portraitToFullscreen() {
+    if (navigating || saving || busy || selected == null) return;
+    portrait = false;
+    stopSwipeAnim();
+    swipeOffset.value = Offset.zero;
+    settingsOpen = side = false;
+    expanded = false;
+    full = true;
+    controls = true;
+    system(true);
+    redraw();
+  }
+
+  void resetSwipeOffset() {
+    animateSwipeTo(Offset.zero);
   }
 
   void orientPortrait(bool enabled) {
@@ -189,6 +249,13 @@ extension _PortraitActions on _WatchState {
     orientPortrait(portrait);
     if (!portrait) {
       loadRelated();
+      if (discussion != null &&
+          discussion!.main.rows.isEmpty &&
+          !discussion!.main.loading &&
+          info != null &&
+          info!.aid > 0) {
+        discussion!.load();
+      }
     }
     settingsOpen = side = false;
     detailTabs.index = 0;
@@ -239,16 +306,36 @@ extension _PortraitActions on _WatchState {
 
   void swipe(DragEndDetails end, bool vertical) {
     final velocity = end.primaryVelocity ?? 0;
-    if (dragDistance.abs() < 45 && velocity.abs() < 350) {
+    final triggered = dragDistance.abs() >= 45 || velocity.abs() >= 350;
+    if (!triggered) {
+      resetSwipeOffset();
       return;
     }
     final positive = velocity.abs() >= 350 ? velocity > 0 : dragDistance > 0;
     if (vertical) {
+      if (!portrait ||
+          side ||
+          settingsOpen ||
+          navigating ||
+          busy ||
+          saving ||
+          leaving ||
+          fast ||
+          dragging != null) {
+        resetSwipeOffset();
+        return;
+      }
+      final h = MediaQuery.sizeOf(context).height;
+      animateSwipeTo(Offset(0, positive ? h : -h));
       move(positive ? -1 : 1);
     } else if (!positive && author == null) {
+      resetSwipeOffset();
       enterAuthor(openSheet: true);
     } else if (positive && author != null) {
+      resetSwipeOffset();
       exitAuthor();
+    } else {
+      resetSwipeOffset();
     }
   }
 
@@ -371,11 +458,9 @@ extension _PortraitActions on _WatchState {
         (v) => v.cid == video.cid,
         orElse: () => detail.parts.first,
       );
-      final warm = prefetched;
+      final warm = a == null ? prefetchedStreams.remove(part.key) : null;
       final cached =
-          a == null &&
-              warm != null &&
-              warm.key == part.key &&
+          warm != null &&
               warm.quality == settings.videoQuality &&
               playClock.elapsedMilliseconds - warm.time < 120000
           ? warm.urls
@@ -389,12 +474,18 @@ extension _PortraitActions on _WatchState {
         preloaded: cached,
         skipped: a == null && delta > 0,
       );
+      stopSwipeAnim();
+      swipeOffset.value = Offset.zero;
     } catch (e) {
       if (mounted && navigationId == token) {
+        resetSwipeOffset();
         notice(context, videoError(e));
       }
     } finally {
       if (mounted && navigationId == token) {
+        if (swipeOffset.value != Offset.zero && !swipeAnim.isAnimating) {
+          resetSwipeOffset();
+        }
         navigating = false;
         redraw();
       }
@@ -413,9 +504,6 @@ extension _PortraitActions on _WatchState {
     final token = ++generation;
     timer?.cancel();
     boost(false);
-    if (channel != null) {
-      await command('pause');
-    }
     if (!mounted || token != generation || leaving) {
       return;
     }
@@ -427,7 +515,7 @@ extension _PortraitActions on _WatchState {
     info = detail;
     selected = part;
     discussion = Discussion(widget.api, detail)..addListener(redraw);
-    if (detail.aid > 0) {
+    if (!portrait && detail.aid > 0) {
       discussion!.load();
     }
     expanded = false;

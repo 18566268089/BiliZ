@@ -243,6 +243,12 @@ class SettingsPage extends StatelessWidget {
                       (v) => settings.unplug = v,
                     ),
                     toggle(
+                      Icons.play_circle_outline,
+                      '视频后台播放',
+                      settings.backgroundPlay,
+                      (v) => settings.backgroundPlay = v,
+                    ),
+                    toggle(
                       Icons.cloud_upload_outlined,
                       '同步观看历史到 B 站',
                       settings.syncHistory,

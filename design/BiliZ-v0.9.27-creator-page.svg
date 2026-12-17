@@ -1,0 +1,150 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="990" viewBox="0 0 480 990" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif">
+  <title>BiliZ · 作者主页视频列表（含播放量与发布时间）设计稿</title>
+  <defs>
+    <linearGradient id="canvasBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FDF4F8"/>
+      <stop offset="100%" stop-color="#F6EEF8"/>
+    </linearGradient>
+    <linearGradient id="authorCardBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFE2ED"/>
+      <stop offset="100%" stop-color="#FFF0F5"/>
+    </linearGradient>
+    <linearGradient id="cover1" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#6B5B95"/>
+      <stop offset="55%" stop-color="#E89A9C"/>
+      <stop offset="100%" stop-color="#4A3F6B"/>
+    </linearGradient>
+    <linearGradient id="cover2" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#2B5876"/>
+      <stop offset="55%" stop-color="#68B0AB"/>
+      <stop offset="100%" stop-color="#1E3C52"/>
+    </linearGradient>
+    <linearGradient id="cover3" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#B04E58"/>
+      <stop offset="55%" stop-color="#F6B88F"/>
+      <stop offset="100%" stop-color="#5E2D45"/>
+    </linearGradient>
+    <linearGradient id="cover4" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#355C7D"/>
+      <stop offset="55%" stop-color="#C06C84"/>
+      <stop offset="100%" stop-color="#2A2D4F"/>
+    </linearGradient>
+    <linearGradient id="cover5" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#3E7C6B"/>
+      <stop offset="55%" stop-color="#CBE3B8"/>
+      <stop offset="100%" stop-color="#214A42"/>
+    </linearGradient>
+    <filter id="phoneShadow" x="-10%" y="-5%" width="120%" height="112%">
+      <feDropShadow dx="0" dy="14" stdDeviation="18" flood-color="#311E30" flood-opacity="0.14"/>
+    </filter>
+    <filter id="fabShadow" x="-25%" y="-25%" width="150%" height="150%">
+      <feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#D44079" flood-opacity="0.28"/>
+    </filter>
+    <clipPath id="screenClip"><rect x="45" y="102" width="390" height="844" rx="34"/></clipPath>
+  </defs>
+
+  <!-- Canvas -->
+  <rect width="480" height="990" fill="url(#canvasBg)"/>
+
+  <!-- Header -->
+  <text x="45" y="46" font-size="22" font-weight="700" fill="#311E30">BiliZ · 作者主页（新增播放量 &amp; 发布时间）</text>
+  <text x="45" y="72" font-size="13" fill="#7B6779">每条投稿展示封面（含时长）、2行标题、左侧播放量 + 右侧居右发布日期</text>
+
+  <!-- Phone Frame -->
+  <g filter="url(#phoneShadow)">
+    <rect x="45" y="102" width="390" height="844" rx="34" fill="#FFF6F9" stroke="#E8D3DE" stroke-width="2"/>
+  </g>
+  <g clip-path="url(#screenClip)">
+    <!-- Status bar -->
+    <rect x="45" y="102" width="390" height="34" fill="#FFF6F9"/>
+    <text x="68" y="124" font-size="12" font-weight="600" fill="#311E30">19:10</text>
+    <rect x="386" y="114" width="22" height="11" rx="3" fill="none" stroke="#311E30" stroke-width="1.3"/>
+    <rect x="388" y="116" width="16" height="7" rx="1.5" fill="#311E30"/>
+
+    <!-- AppBar -->
+    <text x="64" y="166" font-size="20" fill="#311E30">←</text>
+    <text x="240" y="167" font-size="18.5" font-weight="700" fill="#311E30" text-anchor="middle">作者主页</text>
+
+    <!-- Author Profile Card -->
+    <rect x="61" y="186" width="358" height="120" rx="22" fill="url(#authorCardBg)"/>
+    <circle cx="107" cy="232" r="30" fill="#FFFFFF"/>
+    <text x="107" y="239" font-size="22" fill="#D44079" text-anchor="middle">☺</text>
+    <text x="150" y="228" font-size="19" font-weight="700" fill="#311E30">海岸来信</text>
+    <text x="150" y="250" font-size="13" fill="#6F5B6D">12.4 万粉丝</text>
+    <text x="79" y="286" font-size="12.5" fill="#5D4A5B">独立音乐与现场录音，每周五晚更新不插电弹唱。</text>
+
+    <!-- Works Header & Sort Chips -->
+    <text x="61" y="336" font-size="17" font-weight="700" fill="#311E30">作品集 · 42</text>
+    <rect x="61" y="348" width="76" height="30" rx="15" fill="#D44079"/>
+    <text x="99" y="367.5" font-size="12.5" font-weight="600" fill="#FFFFFF" text-anchor="middle">最新发布</text>
+    <rect x="145" y="348" width="76" height="30" rx="15" fill="#FFFFFF" stroke="#E8D3DE" stroke-width="1"/>
+    <text x="183" y="367.5" font-size="12.5" fill="#6F5B6D" text-anchor="middle">热门视频</text>
+
+    <!-- Video Row 1 (Currently Playing Highlighted) -->
+    <rect x="61" y="390" width="358" height="86" rx="12" fill="#FFE2ED"/>
+    <rect x="68" y="401" width="112" height="64" rx="8" fill="url(#cover1)"/>
+    <rect x="142" y="446" width="34" height="15" rx="4" fill="#000000" fill-opacity="0.62"/>
+    <text x="159" y="457" font-size="9.5" fill="#FFFFFF" text-anchor="middle">04:12</text>
+    <text x="192" y="418" font-size="13.5" font-weight="600" fill="#241723">城市晚风里的日落与海，</text>
+    <text x="192" y="436" font-size="13.5" font-weight="600" fill="#241723">现场不插电完整版</text>
+    <!-- Highlighted meta row: 当前视频 + 播放量(左) + 发布时间(居右) -->
+    <rect x="192" y="447" width="48" height="17" rx="4" fill="#D44079"/>
+    <text x="216" y="459" font-size="10" font-weight="600" fill="#FFFFFF" text-anchor="middle">当前视频</text>
+    <text x="246" y="459.5" font-size="11.5" fill="#6F5B6D">▶ 40.5万</text>
+    <text x="411" y="459.5" font-size="11.5" fill="#6F5B6D" text-anchor="end">2026-12-16</text>
+
+    <!-- Video Row 2 -->
+    <rect x="68" y="491" width="112" height="64" rx="8" fill="url(#cover2)"/>
+    <rect x="142" y="536" width="34" height="15" rx="4" fill="#000000" fill-opacity="0.62"/>
+    <text x="159" y="547" font-size="9.5" fill="#FFFFFF" text-anchor="middle">08:36</text>
+    <text x="192" y="508" font-size="13.5" font-weight="600" fill="#241723">深夜电台：适合写代码的温柔</text>
+    <text x="192" y="526" font-size="13.5" font-weight="600" fill="#241723">LoFi 轻音乐合集</text>
+    <rect x="190" y="536" width="225" height="20" rx="5" fill="#FFE2ED" fill-opacity="0.4" stroke="#D44079" stroke-width="1" stroke-dasharray="3,2"/>
+    <text x="194" y="550" font-size="11.5" fill="#7B6779">▶ 12.8万播放</text>
+    <text x="411" y="550" font-size="11.5" fill="#7B6779" text-anchor="end">2026-12-10</text>
+
+    <!-- Video Row 3 -->
+    <rect x="68" y="581" width="112" height="64" rx="8" fill="url(#cover3)"/>
+    <rect x="142" y="626" width="34" height="15" rx="4" fill="#000000" fill-opacity="0.62"/>
+    <text x="159" y="637" font-size="9.5" fill="#FFFFFF" text-anchor="middle">12:45</text>
+    <text x="192" y="598" font-size="13.5" font-weight="600" fill="#241723">音乐节夏夜返场：全场大合唱</text>
+    <text x="192" y="616" font-size="13.5" font-weight="600" fill="#241723">安可曲《海边来信》</text>
+    <text x="192" y="640" font-size="11.5" fill="#7B6779">▶ 86.2万播放</text>
+    <text x="411" y="640" font-size="11.5" fill="#7B6779" text-anchor="end">2026-11-28</text>
+
+    <!-- Video Row 4 -->
+    <rect x="68" y="671" width="112" height="64" rx="8" fill="url(#cover4)"/>
+    <rect x="142" y="716" width="34" height="15" rx="4" fill="#000000" fill-opacity="0.62"/>
+    <text x="159" y="727" font-size="9.5" fill="#FFFFFF" text-anchor="middle">06:10</text>
+    <text x="192" y="688" font-size="13.5" font-weight="600" fill="#241723">高山之上的银河延时摄影</text>
+    <text x="192" y="706" font-size="13.5" font-weight="600" fill="#241723">原声配乐版</text>
+    <text x="192" y="730" font-size="11.5" fill="#7B6779">▶ 5.4万播放</text>
+    <text x="411" y="730" font-size="11.5" fill="#7B6779" text-anchor="end">2026-11-15</text>
+
+    <!-- Video Row 5 -->
+    <rect x="68" y="761" width="112" height="64" rx="8" fill="url(#cover5)"/>
+    <rect x="142" y="806" width="34" height="15" rx="4" fill="#000000" fill-opacity="0.62"/>
+    <text x="159" y="817" font-size="9.5" fill="#FFFFFF" text-anchor="middle">04:22</text>
+    <text x="192" y="778" font-size="13.5" font-weight="600" fill="#241723">雨夜森林与自然白噪音</text>
+    <text x="192" y="796" font-size="13.5" font-weight="600" fill="#241723">木吉他即兴演奏</text>
+    <text x="192" y="820" font-size="11.5" fill="#7B6779">▶ 29.1万播放</text>
+    <text x="411" y="820" font-size="11.5" fill="#7B6779" text-anchor="end">2026-10-30</text>
+
+    <!-- Load more footer -->
+    <text x="240" y="868" font-size="13" font-weight="600" fill="#D44079" text-anchor="middle">加载更多</text>
+
+    <!-- Floating Locate FAB (only shown when playing this author's video) -->
+    <g filter="url(#fabShadow)">
+      <rect x="372" y="876" width="44" height="44" rx="14" fill="#FFE2ED"/>
+    </g>
+    <circle cx="394" cy="898" r="7" fill="none" stroke="#D44079" stroke-width="1.8"/>
+    <circle cx="394" cy="898" r="2.2" fill="#D44079"/>
+    <line x1="394" y1="887" x2="394" y2="890" stroke="#D44079" stroke-width="1.8" stroke-linecap="round"/>
+    <line x1="394" y1="906" x2="394" y2="909" stroke="#D44079" stroke-width="1.8" stroke-linecap="round"/>
+    <line x1="383" y1="898" x2="386" y2="898" stroke="#D44079" stroke-width="1.8" stroke-linecap="round"/>
+    <line x1="402" y1="898" x2="405" y2="898" stroke="#D44079" stroke-width="1.8" stroke-linecap="round"/>
+  </g>
+
+  <!-- Footer Note -->
+  <text x="45" y="974" font-size="12" fill="#6F5B6D">注：直接复用已有接口返回的 views 与 dates 字段，无需增加额外网络请求。</text>
+</svg>

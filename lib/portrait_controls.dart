@@ -21,16 +21,38 @@ extension _PortraitControls on _WatchState {
     onLongPressStart: (_) => boost(true),
     onLongPressEnd: (_) => boost(false),
     onLongPressCancel: () => boost(false),
-    onVerticalDragStart: portrait ? (_) => dragDistance = 0 : null,
+    onVerticalDragStart: portrait
+        ? (_) {
+            dragDistance = 0;
+            stopSwipeAnim();
+          }
+        : null,
     onVerticalDragUpdate: portrait
-        ? (v) => dragDistance += v.primaryDelta ?? 0
+        ? (v) {
+            dragDistance += v.primaryDelta ?? 0;
+            final h = MediaQuery.sizeOf(context).height;
+            swipeOffset.value = Offset(0, dragDistance.clamp(-h, h));
+          }
         : null,
     onVerticalDragEnd: portrait ? (v) => swipe(v, true) : null,
-    onHorizontalDragStart: portrait ? (_) => dragDistance = 0 : null,
+    onVerticalDragCancel: portrait ? resetSwipeOffset : null,
+    onHorizontalDragStart: portrait
+        ? (_) {
+            dragDistance = 0;
+            stopSwipeAnim();
+          }
+        : null,
     onHorizontalDragUpdate: portrait
-        ? (v) => dragDistance += v.primaryDelta ?? 0
+        ? (v) {
+            dragDistance += v.primaryDelta ?? 0;
+            swipeOffset.value = Offset(
+              (dragDistance * 0.42).clamp(-120.0, 120.0),
+              0,
+            );
+          }
         : null,
     onHorizontalDragEnd: portrait ? (v) => swipe(v, false) : null,
+    onHorizontalDragCancel: portrait ? resetSwipeOffset : null,
   );
   Widget portraitButton(
     String label,
@@ -124,7 +146,12 @@ extension _PortraitControls on _WatchState {
                 child: AnimatedSwitcher(
                   duration: const Duration(milliseconds: 180),
                   child: Text(
-                    a == null ? '推荐' : '作者主页',
+                    a == null
+                        ? (widget.entry == FeedEntry.tab &&
+                                  widget.query.isNotEmpty
+                              ? widget.query
+                              : '推荐')
+                        : '作者主页',
                     key: ValueKey(a != null),
                     style: label,
                   ),
@@ -134,7 +161,7 @@ extension _PortraitControls on _WatchState {
             IconButton(
               tooltip: '推荐画像',
               onPressed: openProfileSheet,
-              icon: const Icon(Icons.tune_rounded, color: white),
+              icon: const Icon(Icons.auto_awesome_outlined, color: white),
             ),
             IconButton(
               tooltip: '视频详情',
@@ -228,7 +255,11 @@ extension _PortraitControls on _WatchState {
             portraitButton(
               saved ? '已加入' : '加入列表',
               saved ? Icons.playlist_add_check : Icons.playlist_add,
-              saved ? () => notice(context, '已在播放列表中') : save,
+              saved
+                  ? (widget.remove != null
+                        ? removeSaved
+                        : () => notice(context, '已在播放列表中'))
+                  : save,
             ),
             portraitButton('只听音频', Icons.headphones, listen),
             if (a == null)
@@ -249,7 +280,7 @@ extension _PortraitControls on _WatchState {
           children: [
             if (a == null)
               InkWell(
-                onTap: enterAuthor,
+                onTap: openCreatorPage,
                 child: Row(
                   children: [
                     avatar(info!.face),
@@ -287,36 +318,6 @@ extension _PortraitControls on _WatchState {
                 style: label.copyWith(fontSize: 19),
               ),
             ),
-            if (info!.description.isNotEmpty)
-              InkWell(
-                onTap: () {
-                  expanded = !expanded;
-                  redraw();
-                },
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 6),
-                  child: Row(
-                    children: [
-                      Icon(
-                        expanded ? Icons.expand_less : Icons.expand_more,
-                        color: white,
-                      ),
-                      if (expanded)
-                        Expanded(
-                          child: Text(
-                            info!.description,
-                            maxLines: 3,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: Colors.white70,
-                              fontSize: 13,
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-              ),
           ],
         ),
       ),

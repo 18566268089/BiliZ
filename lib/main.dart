@@ -1,4 +1,5 @@
 import 'app_settings.dart';
+import 'download_manager.dart';
 import 'portrait_profile.dart';
 import 'package:audio_service/audio_service.dart';
 import 'package:material_ui/material_ui.dart';
@@ -11,6 +12,7 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await settings.load();
   await portraitProfile.load();
+  await downloadManager.ensureLoaded();
   final api = BiliApi();
   final player = await AudioService.init<BiliPlayer>(
     builder: () => BiliPlayer(api),

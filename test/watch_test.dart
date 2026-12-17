@@ -1,6 +1,7 @@
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 import 'package:audio_service/audio_service.dart';
+import 'package:bili_audio/app_settings.dart';
 import 'package:bili_audio/bili_api.dart';
 import 'package:bili_audio/discover.dart';
 import 'package:bili_audio/local_history.dart';
@@ -152,6 +153,7 @@ void main() {
     portraitProfile.resetForTest();
     videoProgress.resetForTest();
     localHistory.resetForTest();
+    settings.backgroundPlay = false;
   });
   test('Settings persist and unauthenticated actions fail locally', () async {
     final api = BiliApi();
@@ -502,13 +504,18 @@ void main() {
       tester.getSize(find.byTooltip('加入播放列表')),
       tester.getSize(find.byTooltip('只听音频')),
     );
-    final arrow = find.byTooltip('展开简介');
-    expect(tester.getSize(arrow), tester.getSize(find.byTooltip('只听音频')));
+    final portraitBtn = find.byTooltip('竖屏播放');
     expect(
-      tester.getCenter(arrow).dx - tester.getCenter(find.byTooltip('只听音频')).dx,
+      tester.getSize(portraitBtn),
+      tester.getSize(find.byTooltip('只听音频')),
+    );
+    expect(
+      tester.getCenter(portraitBtn).dx -
+          tester.getCenter(find.byTooltip('只听音频')).dx,
       tester.getCenter(find.byTooltip('只听音频')).dx -
           tester.getCenter(find.byTooltip('加入播放列表')).dx,
     );
+    expect(find.byTooltip('下载到本地'), findsOneWidget);
     await tester.ensureVisible(find.text('相关推荐'));
     await tester.pumpAndSettle();
     expect(
@@ -668,4 +675,145 @@ void main() {
       expect(result?.playing, play);
     });
   }
+
+  testWidgets('Background play setting controls pause on app pause', (
+    tester,
+  ) async {
+    final messenger = tester.binding.defaultBinaryMessenger;
+    var pauseCount = 0;
+    messenger.setMockMethodCallHandler(SystemChannels.platform_views, (
+      call,
+    ) async {
+      if (call.method == 'resize') return call.arguments;
+      if (call.method == 'create') {
+        final id = call.arguments['id'];
+        messenger.setMockMethodCallHandler(MethodChannel('bili/video/$id'), (
+          cmd,
+        ) async {
+          if (cmd.method == 'pause') pauseCount++;
+          return {
+            'ms': 1000,
+            'duration': 200000,
+            'play': cmd.method != 'pause',
+            'loading': false,
+          };
+        });
+        return 0;
+      }
+      return null;
+    });
+    final player = _Player();
+    final api = _Api();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Watch(
+          api: api,
+          player: player,
+          video: video,
+          saved: (_) => false,
+          add: (_) async {},
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    settings.backgroundPlay = true;
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    await tester.pump();
+    expect(pauseCount, 0);
+
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pump();
+
+    settings.backgroundPlay = false;
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    await tester.pump();
+    expect(pauseCount, 1);
+
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('Texture video player renders Texture and hot-swaps textureId', (
+    tester,
+  ) async {
+    final messenger = tester.binding.defaultBinaryMessenger;
+    var activeTexture = 101;
+    var warmed = 0;
+    var disposedId = -1;
+    messenger.setMockMethodCallHandler(
+      const MethodChannel('bili/video_texture'),
+      (call) async {
+        if (call.method == 'create') {
+          messenger.setMockMethodCallHandler(
+            const MethodChannel('bili/video/1001'),
+            (cmd) async {
+              if (cmd.method == 'warm') {
+                warmed++;
+                return null;
+              }
+              if (cmd.method == 'load' && warmed > 0) {
+                activeTexture = 102;
+              }
+              return {
+                'ms': 1000,
+                'duration': 200000,
+                'play': true,
+                'loading': false,
+                'textureId': activeTexture,
+                'ratio': 16 / 9,
+              };
+            },
+          );
+          return {'id': 1001, 'textureId': 101, 'ratio': 16 / 9};
+        }
+        if (call.method == 'dispose') {
+          disposedId = (call.arguments as num).toInt();
+        }
+        return null;
+      },
+    );
+    addTearDown(() {
+      messenger.setMockMethodCallHandler(
+        const MethodChannel('bili/video_texture'),
+        null,
+      );
+      messenger.setMockMethodCallHandler(
+        const MethodChannel('bili/video/1001'),
+        null,
+      );
+    });
+
+    final player = _Player();
+    final api = _PortraitApi();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Watch(
+          api: api,
+          player: player,
+          video: video,
+          feed: const [video, second],
+          startPortrait: true,
+          saved: (_) => false,
+          add: (_) async {},
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(Texture), findsOneWidget);
+    expect(tester.widget<Texture>(find.byType(Texture)).textureId, 101);
+    expect(warmed, greaterThan(0));
+
+    await tester.drag(
+      find.byKey(const Key('video-gestures')),
+      const Offset(0, -180),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.widget<Texture>(find.byType(Texture)).textureId, 102);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpAndSettle();
+    expect(disposedId, 1001);
+  });
 }

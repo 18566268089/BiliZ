@@ -72,6 +72,7 @@ void main() {
       ..remember = false
       ..unplug = false
       ..autoplay = true
+      ..backgroundPlay = true
       ..lyricSize = 3
       ..palette = 9
       ..mode = ThemeMode.dark;
@@ -84,11 +85,12 @@ void main() {
         loaded.remember,
         loaded.unplug,
         loaded.autoplay,
+        loaded.backgroundPlay,
         loaded.lyricSize,
         loaded.palette,
         loaded.mode,
       ],
-      [false, false, true, 3, 9, ThemeMode.dark],
+      [false, false, true, true, 3, 9, ThemeMode.dark],
     );
     expect(await loaded.prefs.getStringList('resume.v1'), isNull);
   });

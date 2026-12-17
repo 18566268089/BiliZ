@@ -1,4 +1,6 @@
 import 'discover.dart';
+import 'download_manager.dart';
+import 'downloads_page.dart';
 import 'library_feeds.dart';
 import 'watch.dart';
 import 'portrait_feed.dart';
@@ -311,6 +313,23 @@ class _HomeState extends State<Home> {
         if (seen.add(f.id)) f,
     ];
     covers.resetFavorites();
+  }
+
+  void openDownloads() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => DownloadsPage(
+          api: api,
+          openVideo: openVideo,
+          playAudio: (video) {
+            unawaited(player.playTracks([video], 0, title: '离线音频'));
+            openPlayer();
+          },
+          mini: mini,
+        ),
+      ),
+    );
   }
 
   void openLibraryFeed(LibraryFeedKind kind) {
@@ -952,6 +971,16 @@ class _HomeState extends State<Home> {
             setState(() => library = updated);
             player.prepareQueueIfIdle(library.tracks);
           },
+          remove: (v) async {
+            final updated = PlaylistLibrary.decode(library.encode());
+            updated.remove({v.key});
+            await prefs.setString('playlist_library_v1', updated.encode());
+            if (!mounted) {
+              return;
+            }
+            setState(() => library = updated);
+            unawaited(player.removeTracks({v.key}));
+          },
         ),
       ),
     );
@@ -1067,8 +1096,34 @@ class _HomeState extends State<Home> {
           open: openVideo,
           onSearchResult: (video, keyword) =>
               openVideo(video, entry: FeedEntry.search, query: keyword),
+          onAddPlaylist: (video) async {
+            try {
+              var target = video;
+              if (target.cid == null) {
+                final detail = await api.detail(target);
+                target = detail.parts.first;
+              }
+              final updated = PlaylistLibrary.decode(library.encode());
+              updated.add([target]);
+              await prefs.setString('playlist_library_v1', updated.encode());
+              if (!mounted) return;
+              setState(() => library = updated);
+              player.prepareQueueIfIdle(library.tracks);
+              toast('已加入播放列表');
+            } catch (e) {
+              toast(e is BiliException ? e.message : '加入播放列表失败');
+            }
+          },
           openFeed: (video, items, page, portrait) =>
               openVideo(video, feed: items, page: page, portrait: portrait),
+          openTabFeed: (video, items, page, portrait, topic) => openVideo(
+            video,
+            feed: items,
+            page: page,
+            portrait: portrait,
+            entry: FeedEntry.tab,
+            query: topic,
+          ),
           settings: openSettings,
           mini: mini,
           refreshToken: homeRefreshToken,
@@ -1456,6 +1511,11 @@ class _HomeState extends State<Home> {
               icon: const Icon(Icons.refresh_rounded),
             ),
           IconButton(
+            tooltip: '离线下载',
+            icon: const Icon(Icons.download_for_offline_outlined),
+            onPressed: busy ? null : openDownloads,
+          ),
+          IconButton(
             tooltip: '设置',
             icon: const Icon(Icons.settings_outlined),
             onPressed: busy ? null : openSettings,
@@ -1517,6 +1577,21 @@ class _HomeState extends State<Home> {
                           : () => openLibraryFeed(LibraryFeedKind.history),
                       icon: const Icon(Icons.history_rounded, size: 18),
                       label: const Text('观看历史'),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: ListenableBuilder(
+                      listenable: downloadManager,
+                      builder: (_, _) => FilledButton.tonalIcon(
+                        onPressed: busy ? null : openDownloads,
+                        icon: const Icon(Icons.download_rounded, size: 18),
+                        label: Text(
+                          downloadManager.completed.isEmpty
+                              ? '离线下载'
+                              : '下载(${downloadManager.completed.length})',
+                        ),
+                      ),
                     ),
                   ),
                 ],

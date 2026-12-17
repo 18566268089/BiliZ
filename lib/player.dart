@@ -12,6 +12,7 @@ import 'package:just_audio/just_audio.dart';
 
 import 'bili_api.dart';
 import 'batch_logic.dart';
+import 'download_manager.dart';
 import 'media_presentation.dart';
 import 'models.dart';
 
@@ -375,17 +376,24 @@ class BiliPlayer extends BaseAudioHandler with QueueHandler, SeekHandler {
     try {
       await _player.pause();
       if (generation != _generation) return;
-      // A stream URL is resolved on each track change; it is never persisted.
-      final url = await api.audio(video);
-      if (generation != _generation) return;
-      final duration = await _player.setAudioSource(
-        AudioSource.uri(
+      final localPath = downloadManager.findAudioPath(video.key);
+      final AudioSource audioSource;
+      if (localPath != null) {
+        audioSource = AudioSource.file(localPath);
+      } else {
+        // A stream URL is resolved on each track change; it is never persisted.
+        final url = await api.audio(video);
+        if (generation != _generation) return;
+        audioSource = AudioSource.uri(
           url,
           headers: {
             'Referer': 'https://www.bilibili.com/',
             'User-Agent': 'Mozilla/5.0',
           },
-        ),
+        );
+      }
+      final duration = await _player.setAudioSource(
+        audioSource,
         initialPosition: resume,
       );
       if (generation != _generation) return;

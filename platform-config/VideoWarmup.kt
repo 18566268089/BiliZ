@@ -33,9 +33,12 @@ internal class VideoWarmup(context: Context) {
     }
 
     fun playback(): DataSource.Factory {
-        val ready = cache ?: return http
-        return CacheDataSource.Factory().setCache(ready).setUpstreamDataSourceFactory(http)
-            .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR).setCacheWriteDataSinkFactory(null)
+        return try {
+            CacheDataSource.Factory().setCache(shared(app)).setUpstreamDataSourceFactory(http)
+                .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR).setCacheWriteDataSinkFactory(null)
+        } catch (_: Exception) {
+            http
+        }
     }
 
     fun prepare(urls: List<String>) {
@@ -49,7 +52,7 @@ internal class VideoWarmup(context: Context) {
                             ?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) != true) break
                     val source = CacheDataSource.Factory().setCache(shared(app))
                         .setUpstreamDataSourceFactory(http).createDataSource()
-                    val prefix = DataSpec.Builder().setUri(url).setLength(128L * 1024).build()
+                    val prefix = DataSpec.Builder().setUri(url).setLength(256L * 1024).build()
                     CacheWriter(source, prefix, null, null).cache()
                 }
             } catch (_: Exception) {

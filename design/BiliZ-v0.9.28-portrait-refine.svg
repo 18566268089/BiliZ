@@ -1,0 +1,189 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="1010" viewBox="0 0 920 1010" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif">
+  <title>BiliZ · 竖屏模式界面与手势动效优化设计稿</title>
+  <defs>
+    <linearGradient id="canvasBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FDF4F8"/>
+      <stop offset="100%" stop-color="#F6EEF8"/>
+    </linearGradient>
+    <linearGradient id="videoScene1" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#2D2B55"/>
+      <stop offset="45%" stop-color="#6B4E71"/>
+      <stop offset="100%" stop-color="#1A162B"/>
+    </linearGradient>
+    <linearGradient id="videoScene2" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1E4D5C"/>
+      <stop offset="50%" stop-color="#4A8B8C"/>
+      <stop offset="100%" stop-color="#142C36"/>
+    </linearGradient>
+    <linearGradient id="portraitShade" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#000000" stop-opacity="0.58"/>
+      <stop offset="22%" stop-color="#000000" stop-opacity="0"/>
+      <stop offset="58%" stop-color="#000000" stop-opacity="0"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0.88"/>
+    </linearGradient>
+    <filter id="phoneShadow" x="-8%" y="-5%" width="116%" height="112%">
+      <feDropShadow dx="0" dy="14" stdDeviation="18" flood-color="#311E30" flood-opacity="0.16"/>
+    </filter>
+    <clipPath id="screenClip1"><rect x="45" y="115" width="390" height="844" rx="34"/></clipPath>
+    <clipPath id="screenClip2"><rect x="485" y="115" width="390" height="844" rx="34"/></clipPath>
+  </defs>
+
+  <!-- Canvas -->
+  <rect width="920" height="1010" fill="url(#canvasBg)"/>
+
+  <!-- Header -->
+  <text x="45" y="50" font-size="24" font-weight="700" fill="#311E30">BiliZ · 竖屏模式界面与动效优化设计稿</text>
+  <text x="45" y="76" font-size="13.5" fill="#7B6779">① 去掉简介展开按钮 · ② 推荐画像换星芒图标 · ③ 点作者头像进作者主页 · ④ 上下左右跟手动效 · ⑤ 弹幕设置右侧加全屏按钮</text>
+
+  <text x="45" y="103" font-size="13" font-weight="700" fill="#D44079">① 竖屏播放主界面（图标替换 + 底部全屏 + 去简介箭头）</text>
+  <text x="485" y="103" font-size="13" font-weight="700" fill="#D44079">② 上下/左右跟手滑动动效示意</text>
+
+  <!-- ==================== PHONE 1: PORTRAIT PLAYER ==================== -->
+  <g filter="url(#phoneShadow)">
+    <rect x="45" y="115" width="390" height="844" rx="34" fill="#0B0A10" stroke="#3A2D3C" stroke-width="2"/>
+  </g>
+  <g clip-path="url(#screenClip1)">
+    <!-- Video background (centered 16:9 / full portrait canvas) -->
+    <rect x="45" y="115" width="390" height="844" fill="#0A090F"/>
+    <rect x="45" y="345" width="390" height="220" fill="url(#videoScene1)"/>
+    <circle cx="240" cy="445" r="46" fill="#FFE2ED" fill-opacity="0.16"/>
+    <text x="240" y="452" font-size="13" fill="#FFFFFF" fill-opacity="0.72" text-anchor="middle">16:9 / 竖屏视频画面完整呈现</text>
+
+    <!-- Top & bottom gradient scrim -->
+    <rect x="45" y="115" width="390" height="844" fill="url(#portraitShade)"/>
+
+    <!-- Status bar -->
+    <text x="68" y="138" font-size="12" font-weight="600" fill="#FFFFFF">19:22</text>
+    <rect x="386" y="128" width="22" height="11" rx="3" fill="none" stroke="#FFFFFF" stroke-width="1.3"/>
+    <rect x="388" y="130" width="16" height="7" rx="1.5" fill="#FFFFFF"/>
+
+    <!-- Top Bar: ← | 推荐 | [NEW Sparkle Persona Icon] | [Detail Icon] -->
+    <text x="66" y="176" font-size="20" fill="#FFFFFF">←</text>
+    <text x="240" y="176" font-size="17" font-weight="700" fill="#FFFFFF" text-anchor="middle">推荐</text>
+
+    <!-- Highlight ring: NEW Persona icon (Sparkles / auto_awesome) -->
+    <rect x="336" y="152" width="36" height="36" rx="18" fill="#FF79AD" fill-opacity="0.22" stroke="#FF79AD" stroke-width="1.4" stroke-dasharray="3,2"/>
+    <!-- Sparkles icon -->
+    <path d="M354 160 L356.2 166.8 L363 169 L356.2 171.2 L354 178 L351.8 171.2 L345 169 L351.8 166.8 Z" fill="#FFFFFF"/>
+    <path d="M363 161 L364 164 L367 165 L364 166 L363 169 L362 166 L359 165 L362 164 Z" fill="#FFD8E8"/>
+
+    <!-- Video detail icon -->
+    <rect x="389" y="161" width="16" height="18" rx="2.5" fill="none" stroke="#FFFFFF" stroke-width="1.6"/>
+    <line x1="393" y1="166" x2="401" y2="166" stroke="#FFFFFF" stroke-width="1.4"/>
+    <line x1="393" y1="170" x2="401" y2="170" stroke="#FFFFFF" stroke-width="1.4"/>
+    <line x1="393" y1="174" x2="398" y2="174" stroke="#FFFFFF" stroke-width="1.4"/>
+
+    <!-- Callout tag for icon #2 -->
+    <rect x="244" y="194" width="174" height="24" rx="12" fill="#FF79AD" fill-opacity="0.92"/>
+    <text x="331" y="210" font-size="11" font-weight="600" fill="#FFFFFF" text-anchor="middle">② 推荐画像换星芒图标</text>
+
+    <!-- Right Action Column -->
+    <g transform="translate(395, 512)">
+      <circle cx="0" cy="0" r="21" fill="#000000" fill-opacity="0.45"/>
+      <text x="0" y="6" font-size="20" fill="#FF79AD" text-anchor="middle">★</text>
+      <text x="0" y="34" font-size="11" fill="#FFFFFF" text-anchor="middle">已收藏</text>
+    </g>
+    <g transform="translate(395, 582)">
+      <circle cx="0" cy="0" r="21" fill="#000000" fill-opacity="0.45"/>
+      <text x="0" y="6" font-size="18" fill="#FFFFFF" text-anchor="middle">💬</text>
+      <text x="0" y="34" font-size="11" fill="#FFFFFF" text-anchor="middle">75</text>
+    </g>
+    <g transform="translate(395, 652)">
+      <circle cx="0" cy="0" r="21" fill="#000000" fill-opacity="0.45"/>
+      <text x="0" y="6" font-size="17" fill="#FFFFFF" text-anchor="middle">☰+</text>
+      <text x="0" y="34" font-size="11" fill="#FFFFFF" text-anchor="middle">加入列表</text>
+    </g>
+    <g transform="translate(395, 722)">
+      <circle cx="0" cy="0" r="21" fill="#000000" fill-opacity="0.45"/>
+      <text x="0" y="6" font-size="17" fill="#FFFFFF" text-anchor="middle">🎧</text>
+      <text x="0" y="34" font-size="11" fill="#FFFFFF" text-anchor="middle">只听音频</text>
+    </g>
+    <g transform="translate(395, 792)">
+      <circle cx="0" cy="0" r="21" fill="#000000" fill-opacity="0.45"/>
+      <text x="0" y="6" font-size="16" fill="#FFFFFF" text-anchor="middle">👎</text>
+      <text x="0" y="34" font-size="11" fill="#FFFFFF" text-anchor="middle">不感兴趣</text>
+    </g>
+
+    <!-- Bottom-left Author + Title (NO description expand arrow!) -->
+    <!-- Highlight box: Tap avatar/name -> CreatorPage -->
+    <rect x="57" y="752" width="206" height="48" rx="24" fill="#FF79AD" fill-opacity="0.18" stroke="#FF79AD" stroke-width="1.4" stroke-dasharray="3,2"/>
+    <circle cx="81" cy="776" r="19" fill="#FFE2ED"/>
+    <text x="81" y="782" font-size="16" fill="#D44079" text-anchor="middle">☺</text>
+    <text x="108" y="782" font-size="16" font-weight="700" fill="#FFFFFF">海岸来信  ›</text>
+    <!-- Callout tag #3 -->
+    <rect x="58" y="720" width="186" height="24" rx="12" fill="#FF79AD" fill-opacity="0.92"/>
+    <text x="151" y="736" font-size="11" font-weight="600" fill="#FFFFFF" text-anchor="middle">③ 点击头像直达完整作者主页</text>
+
+    <!-- 2-line Title only (Description expand button removed!) -->
+    <text x="63" y="826" font-size="18" font-weight="700" fill="#FFFFFF">城市晚风里的日落与海，</text>
+    <text x="63" y="850" font-size="18" font-weight="700" fill="#FFFFFF">现场不插电完整版</text>
+    <text x="63" y="871" font-size="11" fill="#FFD8E8">① 已移除标题下方简介展开箭头，画面更清爽</text>
+
+    <!-- Bottom Control Bar: Play | Time | Send Danmaku | 弹 | 弹幕设置 | [NEW Fullscreen Icon] -->
+    <text x="61" y="920" font-size="16" fill="#FFFFFF">❚❚</text>
+    <text x="84" y="919" font-size="11" fill="#FFFFFF">01:26 / 04:12</text>
+    <rect x="168" y="902" width="96" height="26" rx="13" fill="#FFFFFF" fill-opacity="0.22"/>
+    <text x="216" y="919" font-size="11.5" fill="#FFFFFF" text-anchor="middle">发条弹幕…</text>
+    <!-- 弹 -->
+    <rect x="274" y="905" width="24" height="20" rx="5" fill="#FFD8E8" stroke="#FFFFFF" stroke-width="1"/>
+    <text x="286" y="919" font-size="11" font-weight="700" fill="#80234D" text-anchor="middle">弹</text>
+    <!-- 弹幕设置 (tune) -->
+    <line x1="312" y1="910" x2="328" y2="910" stroke="#FFFFFF" stroke-width="1.6" stroke-linecap="round"/>
+    <circle cx="317" cy="910" r="2.3" fill="#FFFFFF"/>
+    <line x1="312" y1="918" x2="328" y2="918" stroke="#FFFFFF" stroke-width="1.6" stroke-linecap="round"/>
+    <circle cx="323" cy="918" r="2.3" fill="#FFFFFF"/>
+
+    <!-- Quality pill -->
+    <text x="348" y="919" font-size="11" font-weight="700" fill="#FFFFFF" text-anchor="middle">720P</text>
+
+    <!-- NEW Fullscreen icon (right of danmaku settings!) -->
+    <rect x="378" y="897" width="38" height="36" rx="10" fill="#FF79AD" fill-opacity="0.24" stroke="#FF79AD" stroke-width="1.4" stroke-dasharray="3,2"/>
+    <!-- Fullscreen corners icon -->
+    <polyline points="389,913 389,907 395,907" fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    <polyline points="399,907 405,907 405,913" fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    <polyline points="389,917 389,923 395,923" fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    <polyline points="399,923 405,923 405,917" fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+
+    <!-- Callout #5 -->
+    <rect x="242" y="866" width="178" height="24" rx="12" fill="#FF79AD" fill-opacity="0.92"/>
+    <text x="331" y="882" font-size="11" font-weight="600" fill="#FFFFFF" text-anchor="middle">⑤ 竖屏一键切换横屏全屏</text>
+
+    <!-- Bottom edge progress bar -->
+    <rect x="45" y="954" width="390" height="4" fill="#FFFFFF" fill-opacity="0.28"/>
+    <rect x="45" y="954" width="146" height="4" fill="#FF79AD"/>
+  </g>
+
+  <!-- ==================== PHONE 2: SWIPE MOTION ==================== -->
+  <g filter="url(#phoneShadow)">
+    <rect x="485" y="115" width="390" height="844" rx="34" fill="#0B0A10" stroke="#3A2D3C" stroke-width="2"/>
+  </g>
+  <g clip-path="url(#screenClip2)">
+    <rect x="485" y="115" width="390" height="844" fill="#0A090F"/>
+
+    <!-- Outgoing video card (shifted upward & slightly scaled/faded following finger drag) -->
+    <g opacity="0.72">
+      <rect x="501" y="148" width="358" height="390" rx="22" fill="url(#videoScene1)"/>
+      <text x="680" y="330" font-size="14" font-weight="600" fill="#FFFFFF" text-anchor="middle">当前视频随手指平滑上移 + 微缩淡出</text>
+      <text x="680" y="354" font-size="12" fill="#FFD8E8" text-anchor="middle">Transform.translate + AnimatedScale / Opacity</text>
+    </g>
+
+    <!-- Upward drag motion arrow indicator -->
+    <circle cx="680" cy="492" r="24" fill="#FF79AD" fill-opacity="0.9"/>
+    <line x1="680" y1="504" x2="680" y2="480" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round"/>
+    <polyline points="671,488 680,479 689,488" fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+
+    <!-- Incoming next video preview card rising smoothly from bottom -->
+    <rect x="495" y="558" width="370" height="320" rx="22" fill="url(#videoScene2)" stroke="#FF79AD" stroke-width="1.5"/>
+    <text x="680" y="688" font-size="15" font-weight="700" fill="#FFFFFF" text-anchor="middle">下一条视频平滑托入（松手自动补间到位）</text>
+    <text x="680" y="714" font-size="12" fill="#D4F2EE" text-anchor="middle">松手未达阈值 → 弹簧平滑回弹原位</text>
+    <text x="680" y="736" font-size="12" fill="#D4F2EE" text-anchor="middle">松手达到阈值 → 滑出过渡并切入下一条</text>
+
+    <!-- Horizontal swipe indicator card -->
+    <rect x="505" y="892" width="350" height="50" rx="14" fill="#FFFFFF" fill-opacity="0.12" stroke="#FFFFFF" stroke-opacity="0.25" stroke-width="1"/>
+    <text x="680" y="914" font-size="12.5" font-weight="700" fill="#FFFFFF" text-anchor="middle">← 左滑跟手位移弹出作品集   ·   右滑返回推荐 →</text>
+    <text x="680" y="932" font-size="11" fill="#FFD8E8" text-anchor="middle">左右拖拽时画面同步阻尼位移，松手平滑归位或触发切换</text>
+  </g>
+
+  <!-- Footer -->
+  <text x="45" y="988" font-size="12.5" fill="#6F5B6D">改动总览：① 竖屏左下角去掉简介展开按钮；② 推荐画像改用星芒图标与弹幕滑杆区分；③ 点击作者头像直达完整作者主页；④ 上下/左右滑动增加跟手位移与回弹/切换动效；⑤ 弹幕设置右侧新增全屏按钮一键转横屏全屏。</text>
+</svg>

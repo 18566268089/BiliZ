@@ -2,12 +2,16 @@ import 'dart:convert';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-const versionName = '0.9.23';
+const versionName = '0.9.33';
 
 class AppSettings extends ChangeNotifier {
   int palette = 0;
   ThemeMode mode = ThemeMode.system;
-  bool remember = true, unplug = true, autoplay = false, syncHistory = false;
+  bool remember = true,
+      unplug = true,
+      autoplay = false,
+      syncHistory = false,
+      backgroundPlay = false;
   int lyricSize = 1;
   int videoQuality = 64;
   static const qualities = [(32, '480P'), (64, '720P'), (80, '1080P')];
@@ -26,6 +30,7 @@ class AppSettings extends ChangeNotifier {
       unplug = data['unplug'] != false;
       autoplay = data['autoplay'] == true;
       syncHistory = data['syncHistory'] == true;
+      backgroundPlay = data['backgroundPlay'] == true;
       lyricSize = (data['size'] as int? ?? 1).clamp(0, 3);
       final qn = data['quality'] as int? ?? 64;
       videoQuality = qualities.any((e) => e.$1 == qn) ? qn : 64;
@@ -45,6 +50,7 @@ class AppSettings extends ChangeNotifier {
         'unplug': unplug,
         'autoplay': autoplay,
         'syncHistory': syncHistory,
+        'backgroundPlay': backgroundPlay,
         'size': lyricSize,
         'quality': videoQuality,
       }),

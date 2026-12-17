@@ -1,0 +1,440 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1350" height="1040" viewBox="0 0 1350 1040" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif">
+  <title>BiliZ · 自定义子 Tab、图1大卡片布局与离线下载设计稿</title>
+  <defs>
+    <linearGradient id="canvasBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FDF4F8"/>
+      <stop offset="100%" stop-color="#F6EEF8"/>
+    </linearGradient>
+    <linearGradient id="thumbShade" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#000000" stop-opacity="0"/>
+      <stop offset="55%" stop-color="#000000" stop-opacity="0.12"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0.72"/>
+    </linearGradient>
+    <linearGradient id="cover1" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#6B5B95"/>
+      <stop offset="55%" stop-color="#E89A9C"/>
+      <stop offset="100%" stop-color="#4A3F6B"/>
+    </linearGradient>
+    <linearGradient id="cover2" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#2B5876"/>
+      <stop offset="55%" stop-color="#68B0AB"/>
+      <stop offset="100%" stop-color="#1E3C52"/>
+    </linearGradient>
+    <linearGradient id="cover3" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#B04E58"/>
+      <stop offset="55%" stop-color="#F6B88F"/>
+      <stop offset="100%" stop-color="#5E2D45"/>
+    </linearGradient>
+    <linearGradient id="cover4" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#355C7D"/>
+      <stop offset="55%" stop-color="#C06C84"/>
+      <stop offset="100%" stop-color="#2A2D4F"/>
+    </linearGradient>
+    <linearGradient id="cover5" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#3E7C6B"/>
+      <stop offset="55%" stop-color="#CBE3B8"/>
+      <stop offset="100%" stop-color="#214A42"/>
+    </linearGradient>
+    <linearGradient id="cover6" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#4A4E8A"/>
+      <stop offset="55%" stop-color="#9B8FD1"/>
+      <stop offset="100%" stop-color="#262547"/>
+    </linearGradient>
+    <filter id="phoneShadow" x="-8%" y="-5%" width="116%" height="112%">
+      <feDropShadow dx="0" dy="14" stdDeviation="18" flood-color="#311E30" flood-opacity="0.14"/>
+    </filter>
+    <filter id="cardShadow" x="-6%" y="-6%" width="112%" height="116%">
+      <feDropShadow dx="0" dy="2" stdDeviation="4" flood-color="#311E30" flood-opacity="0.06"/>
+    </filter>
+    <clipPath id="screenClip1"><rect x="45" y="120" width="390" height="844" rx="34"/></clipPath>
+    <clipPath id="screenClip2"><rect x="480" y="120" width="390" height="844" rx="34"/></clipPath>
+    <clipPath id="screenClip3"><rect x="915" y="120" width="390" height="844" rx="34"/></clipPath>
+  </defs>
+
+  <!-- Canvas Background -->
+  <rect width="1350" height="1040" fill="url(#canvasBg)"/>
+
+  <!-- Header Title -->
+  <text x="45" y="54" font-size="26" font-weight="700" fill="#311E30">BiliZ · 首页自定义子 Tab + 图1大卡片布局 + 离线下载</text>
+  <text x="45" y="82" font-size="14" fill="#7B6779">樱花粉默认主题 · 390×844 移动端设计稿 · 支持左右滑切换自定义 Tab、放大封面展示更多卡片、视频/纯音频离线下载</text>
+
+  <!-- Labels above phones -->
+  <text x="45" y="108" font-size="13" font-weight="700" fill="#D44079">① 首页 · 推荐子 Tab（图1风格双列大卡片）</text>
+  <text x="480" y="108" font-size="13" font-weight="700" fill="#D44079">② 自定义子 Tab「音乐」+ 添加/管理抽屉</text>
+  <text x="915" y="108" font-size="13" font-weight="700" fill="#D44079">③ 离线下载管理页 + 下载格式选择</text>
+
+  <!-- ==================== PHONE 1: HOME DISCOVER ==================== -->
+  <g filter="url(#phoneShadow)">
+    <rect x="45" y="120" width="390" height="844" rx="34" fill="#FFF6F9" stroke="#E8D3DE" stroke-width="2"/>
+  </g>
+  <g clip-path="url(#screenClip1)">
+    <!-- Status bar -->
+    <rect x="45" y="120" width="390" height="36" fill="#FFF6F9"/>
+    <text x="68" y="143" font-size="12" font-weight="600" fill="#311E30">04:38</text>
+    <rect x="386" y="133" width="22" height="11" rx="3" fill="none" stroke="#311E30" stroke-width="1.3"/>
+    <rect x="388" y="135" width="15" height="7" rx="1.5" fill="#311E30"/>
+
+    <!-- Top bar: 首页 + Search + Settings -->
+    <text x="63" y="186" font-size="22" font-weight="700" fill="#311E30">首页</text>
+    <rect x="118" y="160" width="254" height="36" rx="18" fill="#FFFFFF" stroke="#EEDAE4" stroke-width="1"/>
+    <circle cx="136" cy="178" r="6" fill="none" stroke="#8C7789" stroke-width="1.6"/>
+    <line x1="140.5" y1="182.5" x2="145" y2="187" stroke="#8C7789" stroke-width="1.6" stroke-linecap="round"/>
+    <text x="153" y="183" font-size="13" fill="#8C7789">搜索视频</text>
+    <!-- Settings gear -->
+    <circle cx="402" cy="178" r="7" fill="none" stroke="#311E30" stroke-width="1.7"/>
+    <circle cx="402" cy="178" r="2.5" fill="#311E30"/>
+
+    <!-- Sub-Tab Bar (below search) -->
+    <rect x="45" y="204" width="390" height="40" fill="#FFF6F9"/>
+    <line x1="45" y1="244" x2="435" y2="244" stroke="#F0DCE6" stroke-width="1"/>
+    <!-- Tab items -->
+    <text x="74" y="229" font-size="15" font-weight="700" fill="#D44079" text-anchor="middle">推荐</text>
+    <rect x="61" y="239" width="26" height="3.2" rx="1.6" fill="#D44079"/>
+    <text x="132" y="229" font-size="14" font-weight="500" fill="#6F5B6D" text-anchor="middle">音乐</text>
+    <text x="188" y="229" font-size="14" font-weight="500" fill="#6F5B6D" text-anchor="middle">吉他</text>
+    <text x="244" y="229" font-size="14" font-weight="500" fill="#6F5B6D" text-anchor="middle">科普</text>
+    <text x="300" y="229" font-size="14" font-weight="500" fill="#6F5B6D" text-anchor="middle">动漫</text>
+    <text x="352" y="229" font-size="14" font-weight="500" fill="#6F5B6D" text-anchor="middle">游戏</text>
+    <!-- Add Tab "+" button on right -->
+    <rect x="392" y="211" width="30" height="26" rx="13" fill="#FFE2ED"/>
+    <line x1="407" y1="218" x2="407" y2="230" stroke="#D44079" stroke-width="2" stroke-linecap="round"/>
+    <line x1="401" y1="224" x2="413" y2="224" stroke="#D44079" stroke-width="2" stroke-linecap="round"/>
+
+    <!-- Compact action row: 为你推荐 + 竖屏 + 换一批 -->
+    <text x="57" y="268" font-size="14" font-weight="700" fill="#311E30">为你推荐</text>
+    <rect x="280" y="251" width="60" height="24" rx="12" fill="#FFE2ED"/>
+    <text x="310" y="267" font-size="11.5" font-weight="600" fill="#D44079" text-anchor="middle">▶ 竖屏</text>
+    <text x="355" y="267" font-size="12" font-weight="600" fill="#D44079">↻ 换一批</text>
+
+    <!-- 2-Column Large Thumbnail Cards (Reference Fig.1 style) -->
+    <!-- Card 1 (Row 1 Left) -->
+    <g filter="url(#cardShadow)">
+      <rect x="55" y="284" width="181" height="202" rx="10" fill="#FFFFFF"/>
+    </g>
+    <rect x="55" y="284" width="181" height="114" rx="10" fill="url(#cover1)"/>
+    <rect x="55" y="388" width="181" height="10" fill="url(#cover1)"/>
+    <circle cx="145" cy="332" r="24" fill="#FFFFFF" fill-opacity="0.22"/>
+    <rect x="55" y="346" width="181" height="52" fill="url(#thumbShade)"/>
+    <!-- Bottom overlay stats: Play count, Danmaku count, Duration -->
+    <rect x="63" y="380" width="11" height="9" rx="2" fill="none" stroke="#FFFFFF" stroke-width="1.2"/>
+    <polygon points="67,382.5 71,384.5 67,386.5" fill="#FFFFFF"/>
+    <text x="78" y="388.5" font-size="10.5" fill="#FFFFFF" font-weight="600">40.5万</text>
+    <rect x="120" y="380" width="11" height="9" rx="2" fill="none" stroke="#FFFFFF" stroke-width="1.1"/>
+    <line x1="122.5" y1="383.5" x2="128.5" y2="383.5" stroke="#FFFFFF" stroke-width="1"/>
+    <line x1="122.5" y1="386.5" x2="126.5" y2="386.5" stroke="#FFFFFF" stroke-width="1"/>
+    <text x="134" y="388.5" font-size="10.5" fill="#FFFFFF" font-weight="600">75</text>
+    <text x="228" y="388.5" font-size="10.5" fill="#FFFFFF" font-weight="600" text-anchor="end">1:47</text>
+    <!-- 2-line title -->
+    <text x="64" y="418" font-size="13" font-weight="600" fill="#241723">城市晚风里的日落与海，</text>
+    <text x="64" y="437" font-size="13" font-weight="600" fill="#241723">现场不插电完整版</text>
+    <!-- Bottom row: Tag + UP + 3 dots -->
+    <rect x="64" y="458" width="32" height="17" rx="4" fill="#FFE8DC"/>
+    <text x="80" y="470.5" font-size="10" font-weight="600" fill="#E86A33" text-anchor="middle">竖屏</text>
+    <text x="102" y="471" font-size="11.5" fill="#8C7789">海岸来信</text>
+    <circle cx="224" cy="462" r="1.4" fill="#9E8B9B"/>
+    <circle cx="224" cy="467" r="1.4" fill="#9E8B9B"/>
+    <circle cx="224" cy="472" r="1.4" fill="#9E8B9B"/>
+
+    <!-- Card 2 (Row 1 Right) -->
+    <g filter="url(#cardShadow)">
+      <rect x="244" y="284" width="181" height="202" rx="10" fill="#FFFFFF"/>
+    </g>
+    <rect x="244" y="284" width="181" height="114" rx="10" fill="url(#cover2)"/>
+    <rect x="244" y="388" width="181" height="10" fill="url(#cover2)"/>
+    <circle cx="334" cy="332" r="22" fill="#FFFFFF" fill-opacity="0.20"/>
+    <rect x="244" y="346" width="181" height="52" fill="url(#thumbShade)"/>
+    <rect x="252" y="380" width="11" height="9" rx="2" fill="none" stroke="#FFFFFF" stroke-width="1.2"/>
+    <polygon points="256,382.5 260,384.5 256,386.5" fill="#FFFFFF"/>
+    <text x="267" y="388.5" font-size="10.5" fill="#FFFFFF" font-weight="600">12.8万</text>
+    <rect x="309" y="380" width="11" height="9" rx="2" fill="none" stroke="#FFFFFF" stroke-width="1.1"/>
+    <text x="323" y="388.5" font-size="10.5" fill="#FFFFFF" font-weight="600">412</text>
+    <text x="417" y="388.5" font-size="10.5" fill="#FFFFFF" font-weight="600" text-anchor="end">08:36</text>
+    <text x="253" y="418" font-size="13" font-weight="600" fill="#241723">深夜电台：适合写代码的</text>
+    <text x="253" y="437" font-size="13" font-weight="600" fill="#241723">温柔 LoFi 轻音乐合集</text>
+    <rect x="253" y="458" width="26" height="17" rx="4" fill="#FFE2ED"/>
+    <text x="266" y="470.5" font-size="10" font-weight="600" fill="#D44079" text-anchor="middle">UP</text>
+    <text x="285" y="471" font-size="11.5" fill="#8C7789">晚风电台</text>
+    <circle cx="413" cy="462" r="1.4" fill="#9E8B9B"/>
+    <circle cx="413" cy="467" r="1.4" fill="#9E8B9B"/>
+    <circle cx="413" cy="472" r="1.4" fill="#9E8B9B"/>
+
+    <!-- Card 3 (Row 2 Left) -->
+    <g filter="url(#cardShadow)">
+      <rect x="55" y="495" width="181" height="202" rx="10" fill="#FFFFFF"/>
+    </g>
+    <rect x="55" y="495" width="181" height="114" rx="10" fill="url(#cover3)"/>
+    <rect x="55" y="599" width="181" height="10" fill="url(#cover3)"/>
+    <rect x="55" y="557" width="181" height="52" fill="url(#thumbShade)"/>
+    <rect x="63" y="591" width="11" height="9" rx="2" fill="none" stroke="#FFFFFF" stroke-width="1.2"/>
+    <polygon points="67,593.5 71,595.5 67,597.5" fill="#FFFFFF"/>
+    <text x="78" y="599.5" font-size="10.5" fill="#FFFFFF" font-weight="600">86.2万</text>
+    <rect x="120" y="591" width="11" height="9" rx="2" fill="none" stroke="#FFFFFF" stroke-width="1.1"/>
+    <text x="134" y="599.5" font-size="10.5" fill="#FFFFFF" font-weight="600">1.9千</text>
+    <text x="228" y="599.5" font-size="10.5" fill="#FFFFFF" font-weight="600" text-anchor="end">12:45</text>
+    <text x="64" y="629" font-size="13" font-weight="600" fill="#241723">音乐节夏夜返场：全场</text>
+    <text x="64" y="648" font-size="13" font-weight="600" fill="#241723">大合唱太燃了！</text>
+    <rect x="64" y="669" width="32" height="17" rx="4" fill="#FFE8DC"/>
+    <text x="80" y="681.5" font-size="10" font-weight="600" fill="#E86A33" text-anchor="middle">热门</text>
+    <text x="102" y="682" font-size="11.5" fill="#8C7789">放映公社</text>
+    <circle cx="224" cy="673" r="1.4" fill="#9E8B9B"/>
+    <circle cx="224" cy="678" r="1.4" fill="#9E8B9B"/>
+    <circle cx="224" cy="683" r="1.4" fill="#9E8B9B"/>
+
+    <!-- Card 4 (Row 2 Right) -->
+    <g filter="url(#cardShadow)">
+      <rect x="244" y="495" width="181" height="202" rx="10" fill="#FFFFFF"/>
+    </g>
+    <rect x="244" y="495" width="181" height="114" rx="10" fill="url(#cover4)"/>
+    <rect x="244" y="599" width="181" height="10" fill="url(#cover4)"/>
+    <rect x="244" y="557" width="181" height="52" fill="url(#thumbShade)"/>
+    <rect x="252" y="591" width="11" height="9" rx="2" fill="none" stroke="#FFFFFF" stroke-width="1.2"/>
+    <polygon points="256,593.5 260,595.5 256,597.5" fill="#FFFFFF"/>
+    <text x="267" y="599.5" font-size="10.5" fill="#FFFFFF" font-weight="600">5.4万</text>
+    <rect x="303" y="591" width="11" height="9" rx="2" fill="none" stroke="#FFFFFF" stroke-width="1.1"/>
+    <text x="317" y="599.5" font-size="10.5" fill="#FFFFFF" font-weight="600">203</text>
+    <text x="417" y="599.5" font-size="10.5" fill="#FFFFFF" font-weight="600" text-anchor="end">06:10</text>
+    <text x="253" y="629" font-size="13" font-weight="600" fill="#241723">高山之上的银河延时摄影</text>
+    <text x="253" y="648" font-size="13" font-weight="600" fill="#241723">4K 杜比视界纯享</text>
+    <rect x="253" y="669" width="26" height="17" rx="4" fill="#FFE2ED"/>
+    <text x="266" y="681.5" font-size="10" font-weight="600" fill="#D44079" text-anchor="middle">UP</text>
+    <text x="285" y="682" font-size="11.5" fill="#8C7789">深空手记</text>
+    <circle cx="413" cy="673" r="1.4" fill="#9E8B9B"/>
+    <circle cx="413" cy="678" r="1.4" fill="#9E8B9B"/>
+    <circle cx="413" cy="683" r="1.4" fill="#9E8B9B"/>
+
+    <!-- Row 3 Peek (shows denser grid with more visible content) -->
+    <rect x="55" y="706" width="181" height="114" rx="10" fill="url(#cover5)"/>
+    <rect x="244" y="706" width="181" height="114" rx="10" fill="url(#cover6)"/>
+    <rect x="55" y="768" width="181" height="52" fill="url(#thumbShade)"/>
+    <rect x="244" y="768" width="181" height="52" fill="url(#thumbShade)"/>
+    <text x="64" y="810" font-size="10.5" fill="#FFFFFF" font-weight="600">▶ 29.1万</text>
+    <text x="228" y="810" font-size="10.5" fill="#FFFFFF" font-weight="600" text-anchor="end">04:22</text>
+    <text x="253" y="810" font-size="10.5" fill="#FFFFFF" font-weight="600">▶ 18.0万</text>
+    <text x="417" y="810" font-size="10.5" fill="#FFFFFF" font-weight="600" text-anchor="end">15:09</text>
+
+    <!-- Bottom Navigation Bar -->
+    <rect x="45" y="896" width="390" height="68" fill="#FFFFFF"/>
+    <line x1="45" y1="896" x2="435" y2="896" stroke="#EEDAE4" stroke-width="1"/>
+    <rect x="82" y="904" width="56" height="30" rx="15" fill="#FFE2ED"/>
+    <text x="110" y="924" font-size="15" fill="#D44079" text-anchor="middle">⌂</text>
+    <text x="110" y="949" font-size="11.5" font-weight="700" fill="#D44079" text-anchor="middle">首页</text>
+    <text x="240" y="924" font-size="15" fill="#8C7789" text-anchor="middle">☆</text>
+    <text x="240" y="949" font-size="11.5" fill="#8C7789" text-anchor="middle">收藏</text>
+    <text x="370" y="924" font-size="15" fill="#8C7789" text-anchor="middle">♫</text>
+    <text x="370" y="949" font-size="11.5" fill="#8C7789" text-anchor="middle">播放列表</text>
+  </g>
+
+  <!-- ==================== PHONE 2: CUSTOM TAB "音乐" + ADD TAB SHEET ==================== -->
+  <g filter="url(#phoneShadow)">
+    <rect x="480" y="120" width="390" height="844" rx="34" fill="#FFF6F9" stroke="#E8D3DE" stroke-width="2"/>
+  </g>
+  <g clip-path="url(#screenClip2)">
+    <!-- Status bar -->
+    <rect x="480" y="120" width="390" height="36" fill="#FFF6F9"/>
+    <text x="503" y="143" font-size="12" font-weight="600" fill="#311E30">04:38</text>
+    <rect x="821" y="133" width="22" height="11" rx="3" fill="none" stroke="#311E30" stroke-width="1.3"/>
+    <rect x="823" y="135" width="15" height="7" rx="1.5" fill="#311E30"/>
+
+    <!-- Top bar -->
+    <text x="498" y="186" font-size="22" font-weight="700" fill="#311E30">首页</text>
+    <rect x="553" y="160" width="254" height="36" rx="18" fill="#FFFFFF" stroke="#EEDAE4" stroke-width="1"/>
+    <text x="588" y="183" font-size="13" fill="#8C7789">搜索视频</text>
+    <circle cx="837" cy="178" r="7" fill="none" stroke="#311E30" stroke-width="1.7"/>
+    <circle cx="837" cy="178" r="2.5" fill="#311E30"/>
+
+    <!-- Sub-Tab Bar: "音乐" Selected -->
+    <rect x="480" y="204" width="390" height="40" fill="#FFF6F9"/>
+    <line x1="480" y1="244" x2="870" y2="244" stroke="#F0DCE6" stroke-width="1"/>
+    <text x="509" y="229" font-size="14" font-weight="500" fill="#6F5B6D" text-anchor="middle">推荐</text>
+    <text x="567" y="229" font-size="15" font-weight="700" fill="#D44079" text-anchor="middle">音乐</text>
+    <rect x="554" y="239" width="26" height="3.2" rx="1.6" fill="#D44079"/>
+    <text x="623" y="229" font-size="14" font-weight="500" fill="#6F5B6D" text-anchor="middle">吉他</text>
+    <text x="679" y="229" font-size="14" font-weight="500" fill="#6F5B6D" text-anchor="middle">科普</text>
+    <text x="735" y="229" font-size="14" font-weight="500" fill="#6F5B6D" text-anchor="middle">动漫</text>
+    <rect x="827" y="211" width="30" height="26" rx="13" fill="#D44079"/>
+    <line x1="842" y1="218" x2="842" y2="230" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"/>
+    <line x1="836" y1="224" x2="848" y2="224" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"/>
+
+    <!-- Music Tab Row Header -->
+    <text x="492" y="268" font-size="14" font-weight="700" fill="#311E30">音乐 · 专属频道</text>
+    <text x="615" y="267" font-size="11" fill="#8C7789">← 左右滑切换 Tab →</text>
+
+    <!-- 2 Music Cards (behind sheet backdrop) -->
+    <rect x="490" y="284" width="181" height="196" rx="10" fill="#FFFFFF"/>
+    <rect x="490" y="284" width="181" height="114" rx="10" fill="url(#cover6)"/>
+    <rect x="490" y="346" width="181" height="52" fill="url(#thumbShade)"/>
+    <text x="499" y="388" font-size="10.5" fill="#FFFFFF" font-weight="600">▶ 91.3万  💬 2.4千</text>
+    <text x="662" y="388" font-size="10.5" fill="#FFFFFF" font-weight="600" text-anchor="end">04:18</text>
+    <text x="499" y="418" font-size="13" font-weight="600" fill="#241723">【音乐翻唱】晴天钢琴弹</text>
+    <text x="499" y="437" font-size="13" font-weight="600" fill="#241723">唱版，前奏一响太治愈</text>
+    <text x="499" y="466" font-size="11.5" fill="#8C7789">晴天琴房</text>
+
+    <rect x="679" y="284" width="181" height="196" rx="10" fill="#FFFFFF"/>
+    <rect x="679" y="284" width="181" height="114" rx="10" fill="url(#cover5)"/>
+    <rect x="679" y="346" width="181" height="52" fill="url(#thumbShade)"/>
+    <text x="688" y="388" font-size="10.5" fill="#FFFFFF" font-weight="600">▶ 23.6万  💬 510</text>
+    <text x="851" y="388" font-size="10.5" fill="#FFFFFF" font-weight="600" text-anchor="end">03:52</text>
+    <text x="688" y="418" font-size="13" font-weight="600" fill="#241723">木吉他指弹：夏夜星光</text>
+    <text x="688" y="437" font-size="13" font-weight="600" fill="#241723">原创音乐独奏 Live</text>
+    <text x="688" y="466" font-size="11.5" fill="#8C7789">指弹实验室</text>
+
+    <!-- Dimmed scrim -->
+    <rect x="480" y="486" width="390" height="478" fill="#1F1220" fill-opacity="0.34"/>
+
+    <!-- Bottom Sheet: 管理首页子 Tab -->
+    <rect x="480" y="514" width="390" height="450" rx="24" fill="#FFFFFF"/>
+    <rect x="655" y="526" width="40" height="4" rx="2" fill="#DECBD6"/>
+    <text x="502" y="560" font-size="18" font-weight="700" fill="#311E30">管理首页频道 Tab</text>
+    <text x="502" y="582" font-size="12" fill="#8C7789">添加后将在首页顶栏出现，左右滑切换并只刷该主题视频</text>
+
+    <!-- Add input row -->
+    <rect x="502" y="598" width="270" height="40" rx="12" fill="#FFF6F9" stroke="#E5CCD9" stroke-width="1.2"/>
+    <text x="516" y="623" font-size="13" fill="#8C7789">输入频道名称，如 爵士 / 编程…</text>
+    <rect x="780" y="598" width="68" height="40" rx="12" fill="#D44079"/>
+    <text x="814" y="623" font-size="13.5" font-weight="600" fill="#FFFFFF" text-anchor="middle">添加</text>
+
+    <!-- Current Tabs -->
+    <text x="502" y="668" font-size="14" font-weight="700" fill="#311E30">我的频道（点击切换 · 点 × 移除）</text>
+    <rect x="502" y="682" width="70" height="32" rx="16" fill="#F4EAF0"/>
+    <text x="537" y="702" font-size="12.5" font-weight="600" fill="#6F5B6D" text-anchor="middle">推荐 固定</text>
+
+    <rect x="580" y="682" width="76" height="32" rx="16" fill="#FFE2ED" stroke="#D44079" stroke-width="1"/>
+    <text x="612" y="702" font-size="12.5" font-weight="700" fill="#D44079" text-anchor="middle">音乐  ×</text>
+
+    <rect x="664" y="682" width="76" height="32" rx="16" fill="#FFF6F9" stroke="#E5CCD9" stroke-width="1"/>
+    <text x="702" y="702" font-size="12.5" fill="#311E30" text-anchor="middle">吉他  ×</text>
+
+    <rect x="748" y="682" width="76" height="32" rx="16" fill="#FFF6F9" stroke="#E5CCD9" stroke-width="1"/>
+    <text x="786" y="702" font-size="12.5" fill="#311E30" text-anchor="middle">科普  ×</text>
+
+    <rect x="502" y="722" width="76" height="32" rx="16" fill="#FFF6F9" stroke="#E5CCD9" stroke-width="1"/>
+    <text x="540" y="742" font-size="12.5" fill="#311E30" text-anchor="middle">动漫  ×</text>
+
+    <rect x="586" y="722" width="76" height="32" rx="16" fill="#FFF6F9" stroke="#E5CCD9" stroke-width="1"/>
+    <text x="624" y="742" font-size="12.5" fill="#311E30" text-anchor="middle">游戏  ×</text>
+
+    <!-- Suggested presets -->
+    <text x="502" y="786" font-size="14" font-weight="700" fill="#311E30">推荐添加</text>
+    <rect x="502" y="800" width="72" height="30" rx="15" fill="#FFF6F9" stroke="#E5CCD9" stroke-width="1"/>
+    <text x="538" y="819" font-size="12" fill="#6F5B6D" text-anchor="middle">+ 翻唱</text>
+    <rect x="582" y="800" width="72" height="30" rx="15" fill="#FFF6F9" stroke="#E5CCD9" stroke-width="1"/>
+    <text x="618" y="819" font-size="12" fill="#6F5B6D" text-anchor="middle">+ 科技</text>
+    <rect x="662" y="800" width="72" height="30" rx="15" fill="#FFF6F9" stroke="#E5CCD9" stroke-width="1"/>
+    <text x="698" y="819" font-size="12" fill="#6F5B6D" text-anchor="middle">+ 美食</text>
+    <rect x="742" y="800" width="84" height="30" rx="15" fill="#FFF6F9" stroke="#E5CCD9" stroke-width="1"/>
+    <text x="784" y="819" font-size="12" fill="#6F5B6D" text-anchor="middle">+ 白噪音</text>
+
+    <!-- Card ⋮ menu note -->
+    <rect x="502" y="852" width="346" height="84" rx="14" fill="#FFF6F9" stroke="#F0D8E4" stroke-width="1"/>
+    <text x="518" y="876" font-size="12.5" font-weight="700" fill="#D44079">卡片右下角「⋮」快捷操作</text>
+    <text x="518" y="898" font-size="12" fill="#5D4A5B">• 下载视频（720P / 1080P）或仅下载音频（M4A）</text>
+    <text x="518" y="918" font-size="12" fill="#5D4A5B">• 加入播放列表 · 从当前频道进入竖屏连刷</text>
+  </g>
+
+  <!-- ==================== PHONE 3: OFFLINE DOWNLOADS ==================== -->
+  <g filter="url(#phoneShadow)">
+    <rect x="915" y="120" width="390" height="844" rx="34" fill="#FFF6F9" stroke="#E8D3DE" stroke-width="2"/>
+  </g>
+  <g clip-path="url(#screenClip3)">
+    <!-- Status bar -->
+    <rect x="915" y="120" width="390" height="36" fill="#FFF6F9"/>
+    <text x="938" y="143" font-size="12" font-weight="600" fill="#311E30">04:38</text>
+    <rect x="1256" y="133" width="22" height="11" rx="3" fill="none" stroke="#311E30" stroke-width="1.3"/>
+    <rect x="1258" y="135" width="15" height="7" rx="1.5" fill="#311E30"/>
+
+    <!-- AppBar: ← 离线下载 + 管理 -->
+    <text x="934" y="185" font-size="20" fill="#311E30">←</text>
+    <text x="966" y="186" font-size="19" font-weight="700" fill="#311E30">离线下载</text>
+    <text x="1254" y="185" font-size="13.5" font-weight="600" fill="#D44079">清空</text>
+
+    <!-- Storage Summary Banner -->
+    <rect x="933" y="206" width="354" height="54" rx="14" fill="#FFE2ED"/>
+    <text x="950" y="229" font-size="13" font-weight="700" fill="#311E30">已离线缓存 3 个文件 · 共 82.6 MB</text>
+    <text x="950" y="248" font-size="11.5" fill="#8A3459">无网络时可直接播放已下载的视频与音频</text>
+
+    <!-- Sub-tabs: 全部 / 下载中 (1) / 已完成 (3) -->
+    <rect x="933" y="274" width="88" height="32" rx="16" fill="#D44079"/>
+    <text x="977" y="294" font-size="12.5" font-weight="600" fill="#FFFFFF" text-anchor="middle">已下载 (3)</text>
+    <rect x="1029" y="274" width="88" height="32" rx="16" fill="#FFFFFF" stroke="#E8D3DE" stroke-width="1"/>
+    <text x="1073" y="294" font-size="12.5" fill="#6F5B6D" text-anchor="middle">下载中 (1)</text>
+
+    <!-- Section: 下载中 -->
+    <text x="935" y="332" font-size="13" font-weight="700" fill="#7B6779">正在下载</text>
+    <g filter="url(#cardShadow)">
+      <rect x="933" y="342" width="354" height="86" rx="14" fill="#FFFFFF"/>
+    </g>
+    <rect x="945" y="354" width="102" height="62" rx="8" fill="url(#cover3)"/>
+    <rect x="949" y="358" width="44" height="16" rx="4" fill="#000000" fill-opacity="0.58"/>
+    <text x="971" y="370" font-size="9.5" fill="#FFFFFF" text-anchor="middle">视频720P</text>
+    <text x="1058" y="369" font-size="13" font-weight="600" fill="#241723">音乐节夏夜返场：全场大合唱</text>
+    <!-- Progress bar -->
+    <rect x="1058" y="384" width="176" height="6" rx="3" fill="#F2DCE7"/>
+    <rect x="1058" y="384" width="120" height="6" rx="3" fill="#D44079"/>
+    <text x="1058" y="408" font-size="11" fill="#D44079" font-weight="600">68% · 4.2 MB/s</text>
+    <text x="1234" y="408" font-size="11" fill="#8C7789" text-anchor="end">26.1 / 38.4 MB</text>
+    <!-- Pause / Cancel -->
+    <circle cx="1264" cy="385" r="15" fill="#FFF0F5"/>
+    <text x="1264" y="390" font-size="12" font-weight="700" fill="#D44079" text-anchor="middle">❚❚</text>
+
+    <!-- Section: 已下载 -->
+    <text x="935" y="454" font-size="13" font-weight="700" fill="#7B6779">已离线保存（点击直接播放）</text>
+
+    <!-- Downloaded Item 1: Video -->
+    <g filter="url(#cardShadow)">
+      <rect x="933" y="464" width="354" height="82" rx="14" fill="#FFFFFF"/>
+    </g>
+    <rect x="945" y="476" width="102" height="58" rx="8" fill="url(#cover1)"/>
+    <rect x="949" y="480" width="44" height="16" rx="4" fill="#D44079"/>
+    <text x="971" y="492" font-size="9.5" fill="#FFFFFF" font-weight="600" text-anchor="middle">视频720P</text>
+    <text x="1058" y="492" font-size="13" font-weight="600" fill="#241723">城市晚风里的日落与海完整版</text>
+    <text x="1058" y="512" font-size="11.5" fill="#8C7789">海岸来信 · 04:12 · 38.4 MB</text>
+    <text x="1058" y="529" font-size="11" fill="#2E8555" font-weight="600">✓ 已就绪 · 离线可播</text>
+    <text x="1265" y="509" font-size="16" fill="#9E8B9B" text-anchor="middle">🗑</text>
+
+    <!-- Downloaded Item 2: Audio -->
+    <g filter="url(#cardShadow)">
+      <rect x="933" y="556" width="354" height="82" rx="14" fill="#FFFFFF"/>
+    </g>
+    <rect x="945" y="568" width="102" height="58" rx="8" fill="url(#cover2)"/>
+    <rect x="949" y="572" width="40" height="16" rx="4" fill="#2169CF"/>
+    <text x="969" y="584" font-size="9.5" fill="#FFFFFF" font-weight="600" text-anchor="middle">纯音频</text>
+    <text x="1058" y="584" font-size="13" font-weight="600" fill="#241723">深夜电台：温柔 LoFi 轻音乐</text>
+    <text x="1058" y="604" font-size="11.5" fill="#8C7789">晚风电台 · 08:36 · 6.2 MB</text>
+    <text x="1058" y="621" font-size="11" fill="#2E8555" font-weight="600">✓ 已就绪 · 离线听歌</text>
+    <text x="1265" y="601" font-size="16" fill="#9E8B9B" text-anchor="middle">🗑</text>
+
+    <!-- Downloaded Item 3: Video 1080P -->
+    <g filter="url(#cardShadow)">
+      <rect x="933" y="648" width="354" height="82" rx="14" fill="#FFFFFF"/>
+    </g>
+    <rect x="945" y="660" width="102" height="58" rx="8" fill="url(#cover4)"/>
+    <rect x="949" y="664" width="48" height="16" rx="4" fill="#D44079"/>
+    <text x="973" y="676" font-size="9.5" fill="#FFFFFF" font-weight="600" text-anchor="middle">视频1080P</text>
+    <text x="1058" y="676" font-size="13" font-weight="600" fill="#241723">高山之上的银河延时摄影 4K</text>
+    <text x="1058" y="696" font-size="11.5" fill="#8C7789">深空手记 · 06:10 · 38.0 MB</text>
+    <text x="1058" y="713" font-size="11" fill="#2E8555" font-weight="600">✓ 已就绪 · 离线可播</text>
+    <text x="1265" y="693" font-size="16" fill="#9E8B9B" text-anchor="middle">🗑</text>
+
+    <!-- Download Format Picker Preview Card -->
+    <rect x="933" y="752" width="354" height="190" rx="18" fill="#FFFFFF" stroke="#E8C9D8" stroke-width="1.4"/>
+    <text x="951" y="779" font-size="14" font-weight="700" fill="#311E30">下载面板示意（详情页 / 卡片 ⋮ 触发）</text>
+    <text x="951" y="800" font-size="12" fill="#8C7789">选择离线缓存格式（保留当前画质偏好）</text>
+
+    <!-- Option 1: Video -->
+    <rect x="951" y="814" width="154" height="58" rx="12" fill="#FFE2ED" stroke="#D44079" stroke-width="1.3"/>
+    <text x="1028" y="838" font-size="13" font-weight="700" fill="#D44079" text-anchor="middle">⬇ 完整视频</text>
+    <text x="1028" y="857" font-size="11" fill="#8A3459" text-anchor="middle">720P 音画双轨</text>
+
+    <!-- Option 2: Audio only -->
+    <rect x="1115" y="814" width="154" height="58" rx="12" fill="#FFF6F9" stroke="#E5CCD9" stroke-width="1.2"/>
+    <text x="1192" y="838" font-size="13" font-weight="700" fill="#311E30" text-anchor="middle">🎧 仅下载音频</text>
+    <text x="1192" y="857" font-size="11" fill="#7B6779" text-anchor="middle">省空间 · 离线听歌</text>
+
+    <!-- Confirm button -->
+    <rect x="951" y="886" width="318" height="38" rx="19" fill="#D44079"/>
+    <text x="1110" y="910" font-size="13.5" font-weight="700" fill="#FFFFFF" text-anchor="middle">开始下载（支持后台继续）</text>
+  </g>
+
+  <!-- Footer Notes -->
+  <text x="45" y="1008" font-size="12.5" fill="#6F5B6D">设计要点：① 搜索栏下方独立子 Tab 栏支持左右滑切换与自由增删；② 去掉占空间的顶部大横幅，全屏双列大封面卡片对齐图1布局（底部渐变统计+2行标题+标签/UP+⋮菜单）；③ 离线下载支持视频双轨与纯音频两种模式，离线可播。</text>
+</svg>

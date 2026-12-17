@@ -1,8 +1,11 @@
 import 'package:bili_audio/bili_api.dart';
 import 'package:bili_audio/discover.dart';
+import 'package:bili_audio/download_manager.dart';
+import 'package:bili_audio/downloads_page.dart';
 import 'package:bili_audio/library_feeds.dart';
 import 'package:bili_audio/local_history.dart';
 import 'package:bili_audio/models.dart';
+import 'package:bili_audio/portrait_feed.dart';
 import 'package:bili_audio/portrait_profile.dart';
 import 'package:bili_audio/video_progress.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -12,6 +15,31 @@ import 'package:shared_preferences_platform_interface/shared_preferences_async_p
 
 class _SearchApi extends BiliApi {
   final List<String> calls = [];
+  @override
+  Future<Feed> recommendations(int page) async => (
+    items: [
+      (
+        video: Video(
+          bvid: 'BV1rcmd_${page}_a',
+          title: '默认推荐视频',
+          owner: '推荐UP',
+          durationSeconds: 107,
+        ),
+        views: 405000,
+      ),
+      (
+        video: Video(
+          bvid: 'BV1rcmd_${page}_b',
+          title: '第二条推荐视频',
+          owner: '推荐UP2',
+          durationSeconds: 95,
+        ),
+        views: 120000,
+      ),
+    ],
+    popular: false,
+  );
+
   @override
   Future<SearchPage> search(
     String keyword,
@@ -47,6 +75,7 @@ void main() {
         InMemorySharedPreferencesAsync.withData({});
     videoProgress.resetForTest();
     localHistory.resetForTest();
+    downloadManager.resetForTest();
   });
 
   test('parseWatchLater and parseHistoryPage filter valid archive videos', () {
@@ -231,5 +260,105 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('本机历史测试A'), findsNothing);
     expect(find.text('本机历史测试B'), findsOneWidget);
+  });
+
+  testWidgets('Discover custom tabs filter feed and DownloadsPage renders', (
+    tester,
+  ) async {
+    final api = _SearchApi();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Discover(
+            api: api,
+            open: (_) {},
+            settings: () {},
+            openFeed: (_, _, _, _) {},
+            mini: const SizedBox.shrink(),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('推荐'), findsOneWidget);
+    expect(find.text('默认推荐视频'), findsOneWidget);
+    expect(find.text('40.5万'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('添加或管理频道'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('+ 音乐'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.close));
+    await tester.pumpAndSettle();
+    expect(find.text('音乐'), findsAtLeastNWidgets(1));
+    expect(api.calls, contains('音乐/totalrank/1'));
+
+    expect(formatBytes(1536), '1.5 KB');
+    await tester.pumpWidget(
+      MaterialApp(
+        home: DownloadsPage(
+          api: api,
+          openVideo: (_) {},
+          playAudio: (_) {},
+          mini: const SizedBox.shrink(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('离线下载'), findsOneWidget);
+    expect(find.text('暂无已下载内容'), findsOneWidget);
+  });
+
+  testWidgets('Portrait button is right of Settings and FeedEntry.tab isolates feed', (
+    tester,
+  ) async {
+    final api = _SearchApi();
+    final openedVideos = <String>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Discover(
+            api: api,
+            open: (_) {},
+            settings: () {},
+            openFeed: (v, _, _, _) => openedVideos.add(v.bvid),
+            openTabFeed: (v, _, _, _, _) => openedVideos.add(v.bvid),
+            mini: const SizedBox.shrink(),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final settingsBtn = find.byTooltip('设置');
+    final portraitBtn = find.byTooltip('竖屏');
+    expect(
+      tester.getCenter(portraitBtn).dx,
+      greaterThan(tester.getCenter(settingsBtn).dx),
+    );
+    await tester.tap(portraitBtn);
+    await tester.pumpAndSettle();
+    await tester.tap(portraitBtn);
+    await tester.pumpAndSettle();
+    await tester.tap(portraitBtn);
+    await tester.pumpAndSettle();
+    expect(openedVideos.length, 3);
+    expect(openedVideos.toSet().length, 3);
+
+    // FeedEntry.tab only searches that tab's topic and never mixes home/popular.
+    final p = PortraitProfile();
+    final tabApi = _SearchApi();
+    const start = Video(bvid: 'BV0', title: '音乐开场', owner: '音乐UP');
+    final feed = PortraitFeed(
+      tabApi,
+      const [start],
+      1,
+      start,
+      profile: p,
+      entry: FeedEntry.tab,
+      query: '音乐',
+    );
+    final next = await feed.target(1);
+    expect(next.title, contains('音乐'));
+    expect(tabApi.calls, ['音乐/totalrank/2']);
   });
 }

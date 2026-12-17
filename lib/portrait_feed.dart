@@ -6,7 +6,7 @@ import 'models.dart';
 import 'portrait_profile.dart';
 import 'portrait_signals.dart';
 
-enum FeedEntry { home, search, favorites, history }
+enum FeedEntry { home, tab, search, favorites, history }
 
 class PortraitFeed {
   PortraitFeed(
@@ -22,8 +22,16 @@ class PortraitFeed {
        _random = random ?? Random(),
        videos = [current] {
     _revision = this.profile.revision;
-    _add(entry == FeedEntry.favorites ? _personal : _home, initial, 30);
+    _add(
+      entry == FeedEntry.favorites || entry == FeedEntry.tab
+          ? _personal
+          : _home,
+      initial,
+      30,
+    );
   }
+
+  bool get _tabOnly => entry == FeedEntry.tab && query.isNotEmpty;
 
   final BiliApi api;
   final PortraitProfile profile;
@@ -96,8 +104,9 @@ class PortraitFeed {
   Future<void> _fill(int epoch) async {
     final current = videos[index];
     final ready = Completer<void>();
-    bool getReady() =>
-        [_personal, _home, _related, _popular].any((p) => p.isNotEmpty);
+    bool getReady() => _tabOnly
+        ? _personal.isNotEmpty
+        : [_personal, _home, _related, _popular].any((p) => p.isNotEmpty);
     Future<void> collect(
       List<Video> pool,
       int max,
@@ -111,6 +120,22 @@ class PortraitFeed {
       } catch (e) {
         if (epoch == _epoch) _failure = e;
       }
+    }
+
+    if (_tabOnly) {
+      if (_personal.length < 6) {
+        final next = (_pages[query] ?? page) + 1;
+        await collect(_personal, 30, () async {
+          final result = await api.search(
+            query,
+            next,
+            order: next % 3 == 0 ? 'pubdate' : 'totalrank',
+          );
+          if (_epoch == epoch) _pages[query] = next;
+          return result.items;
+        });
+      }
+      return;
     }
 
     Future<void> home() => collect(_home, 30, () async {
@@ -175,10 +200,17 @@ class PortraitFeed {
     if (_epoch != epoch || _revision != profile.revision || _origin != index) {
       return [];
     }
+    final negativeShift =
+        score != null &&
+        score < 0 &&
+        (_previewScore == null || _previewScore! >= 0);
     if (_queue.isEmpty ||
-        score != _previewScore ||
+        negativeShift ||
         _queue.any(
-          (v) => profile.recent.contains(v.bvid) || profile.cooling(v.bvid),
+          (v) =>
+              profile.recent.contains(v.bvid) ||
+              profile.cooling(v.bvid) ||
+              profile.isBlockedCreator(v.owner),
         )) {
       _previewScore = score;
       _queue = _rank(score);
@@ -233,7 +265,9 @@ class PortraitFeed {
     final recent = profile.recent.toSet();
     final used = {...recent, ...videos.map((v) => v.bvid)};
     final candidates = {
-      for (final v in [..._home, ..._related, ..._personal, ..._popular])
+      for (final v in _tabOnly
+          ? _personal
+          : [..._home, ..._related, ..._personal, ..._popular])
         if (!used.contains(v.bvid) &&
             !profile.cooling(v.bvid) &&
             !profile.isBlockedCreator(v.owner))

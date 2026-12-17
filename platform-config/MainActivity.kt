@@ -24,12 +24,30 @@ import java.nio.charset.Charset
 class MainActivity : AudioServiceActivity() {
     private var request: MethodChannel.Result? = null
     private var coverFile: File? = null
+    private var videoTextures: VideoTextureController? = null
     private val covers get() = File(filesDir, "folder-covers")
 
     override fun configureFlutterEngine(engine: FlutterEngine) {
         super.configureFlutterEngine(engine)
         engine.platformViewsController.registry.registerViewFactory(
             "bili/video", VideoFactory(engine.dartExecutor.binaryMessenger))
+        val textures = VideoTextureController(this, engine.renderer, engine.dartExecutor.binaryMessenger)
+        videoTextures = textures
+        MethodChannel(engine.dartExecutor.binaryMessenger, "bili/video_texture").setMethodCallHandler { call, result ->
+            try {
+                when (call.method) {
+                    "create" -> result.success(textures.create())
+                    "dispose" -> {
+                        val id = (call.arguments as? Number)?.toInt()
+                        if (id != null) textures.dispose(id)
+                        result.success(null)
+                    }
+                    else -> result.notImplemented()
+                }
+            } catch (e: Exception) {
+                result.error("video_texture", e.javaClass.simpleName, null)
+            }
+        }
         MethodChannel(engine.dartExecutor.binaryMessenger,"bili/covers").setMethodCallHandler { call, result ->
             val id = call.arguments as? String
             if (call.method == "list") {
@@ -95,6 +113,15 @@ class MainActivity : AudioServiceActivity() {
                     else -> result.notImplemented()
                 }
             } catch (e: Exception) { result.error("media", e.javaClass.simpleName, null) }
+        }
+        MethodChannel(engine.dartExecutor.binaryMessenger,"bili/downloads").setMethodCallHandler { call, result ->
+            if (call.method == "dir") {
+                val dir = File(filesDir, "downloads")
+                dir.mkdirs()
+                result.success(dir.absolutePath)
+            } else {
+                result.notImplemented()
+            }
         }
         MethodChannel(engine.dartExecutor.binaryMessenger,"bili/lyrics").setMethodCallHandler { call, result ->
             if (call.method != "open") result.notImplemented()
@@ -226,5 +253,11 @@ class MainActivity : AudioServiceActivity() {
                 runOnUiThread { result.success(text) }
             } catch (e: Exception) { runOnUiThread { result.error("read","请选择 2 MB 以内的文本字幕文件",null) } }
         }.start()
+    }
+
+    override fun onDestroy() {
+        videoTextures?.disposeAll()
+        videoTextures = null
+        super.onDestroy()
     }
 }

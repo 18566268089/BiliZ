@@ -21,6 +21,8 @@ class _CreatorPage extends StatefulWidget {
 class _CreatorPageState extends State<_CreatorPage> {
   Creator? profile;
   final works = <Video>[];
+  final viewCounts = <String, int>{};
+  final publishDates = <String, int>{};
   final scroll = ScrollController();
   final pages = <(bool, int), Works>{};
   int first = 1, page = 0, total = 0, revision = 0;
@@ -87,8 +89,21 @@ class _CreatorPageState extends State<_CreatorPage> {
     final seen = <String>{};
     works.clear();
     for (int n = from; n <= to; n++) {
-      works.addAll(pages[(popular, n)]!.videos.where((v) => seen.add(v.bvid)));
+      final batch = pages[(popular, n)]!;
+      for (int i = 0; i < batch.videos.length; i++) {
+        final v = batch.videos[i];
+        if (i < batch.views.length) viewCounts[v.bvid] = batch.views[i];
+        if (i < batch.dates.length) publishDates[v.bvid] = batch.dates[i];
+        if (seen.add(v.bvid)) works.add(v);
+      }
     }
+  }
+
+  String _formatDate(int seconds) {
+    if (seconds <= 0) return '';
+    return DateTime.fromMillisecondsSinceEpoch(
+      seconds * 1000,
+    ).toString().split(' ').first;
   }
 
   Future<void> loadWorks({bool earlier = false}) async {
@@ -341,6 +356,8 @@ class _CreatorPageState extends State<_CreatorPage> {
                 final v = works[index];
                 final current = v.bvid == widget.current.bvid;
                 final colors = Theme.of(context).colorScheme;
+                final views = viewCounts[v.bvid] ?? 0;
+                final date = _formatDate(publishDates[v.bvid] ?? 0);
                 return Material(
                   borderRadius: BorderRadius.circular(12),
                   color: current ? colors.primaryContainer : Colors.transparent,
@@ -350,7 +367,33 @@ class _CreatorPageState extends State<_CreatorPage> {
                     child: Row(
                       children: [
                         const SizedBox(width: 6),
-                        Artwork(v.cover, width: 112, height: 64),
+                        Stack(
+                          children: [
+                            Artwork(v.cover, width: 112, height: 64),
+                            if (v.durationSeconds > 0)
+                              Positioned(
+                                right: 4,
+                                bottom: 4,
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 4,
+                                    vertical: 1,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: Colors.black54,
+                                    borderRadius: BorderRadius.circular(4),
+                                  ),
+                                  child: Text(
+                                    formatTime(v.durationSeconds),
+                                    style: const TextStyle(
+                                      fontSize: 10,
+                                      color: Colors.white,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
                         const SizedBox(width: 12),
                         Expanded(
                           child: Column(
@@ -365,14 +408,62 @@ class _CreatorPageState extends State<_CreatorPage> {
                                   fontWeight: FontWeight.w600,
                                 ),
                               ),
-                              if (current)
-                                Text(
-                                  '当前视频',
-                                  style: TextStyle(color: colors.primary),
-                                ),
+                              const SizedBox(height: 5),
+                              Row(
+                                children: [
+                                  if (current) ...[
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 5,
+                                        vertical: 1,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: colors.primary,
+                                        borderRadius: BorderRadius.circular(4),
+                                      ),
+                                      child: Text(
+                                        '当前视频',
+                                        style: TextStyle(
+                                          fontSize: 10,
+                                          fontWeight: FontWeight.w600,
+                                          color: colors.onPrimary,
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 6),
+                                  ],
+                                  if (views > 0) ...[
+                                    Icon(
+                                      Icons.play_circle_outline_rounded,
+                                      size: 13,
+                                      color: colors.onSurfaceVariant,
+                                    ),
+                                    const SizedBox(width: 3),
+                                    Text(
+                                      current
+                                          ? compactViews(views)
+                                          : '${compactViews(views)}播放',
+                                      style: TextStyle(
+                                        fontSize: 11.5,
+                                        color: colors.onSurfaceVariant,
+                                      ),
+                                    ),
+                                  ],
+                                  const Spacer(),
+                                  if (date.isNotEmpty)
+                                    Text(
+                                      date,
+                                      style: TextStyle(
+                                        fontSize: 11.5,
+                                        color: colors.onSurfaceVariant,
+                                      ),
+                                    ),
+                                ],
+                              ),
                             ],
                           ),
                         ),
+                        const SizedBox(width: 6),
                       ],
                     ),
                   ),

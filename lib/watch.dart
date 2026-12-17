@@ -9,6 +9,8 @@ import 'comment_pictures.dart';
 import 'danmaku.dart';
 import 'community_data.dart';
 import 'discover.dart';
+import 'download_manager.dart';
+import 'downloads_page.dart';
 import 'local_history.dart';
 import 'models.dart';
 import 'player.dart';
@@ -32,6 +34,7 @@ class Watch extends StatefulWidget {
     required this.player,
     required this.video,
     required this.add,
+    this.remove,
     required this.saved,
     this.resume,
     this.feed,
@@ -52,16 +55,100 @@ class Watch extends StatefulWidget {
   final bool startPortrait;
   final VoidCallback? onFavorites;
   final Future<void> Function(Video) add;
+  final Future<void> Function(Video)? remove;
   final bool Function(Video) saved;
   @override
   State<Watch> createState() => _WatchState();
 }
 
 class _WatchState extends State<Watch>
-    with WidgetsBindingObserver, SingleTickerProviderStateMixin {
+    with WidgetsBindingObserver, TickerProviderStateMixin {
   WatchInfo? info;
   bool portrait = false, expanded = false, fast = false, navigating = false;
   double dragDistance = 0;
+  final ValueNotifier<Offset> swipeOffset = ValueNotifier(Offset.zero);
+  final ValueNotifier<({int ms, int duration})> progressNotifier =
+      ValueNotifier((ms: 0, duration: 0));
+  late final AnimationController swipeAnim;
+  Offset _swipeFrom = Offset.zero, _swipeTo = Offset.zero;
+  void stopSwipeAnim() {
+    if (swipeAnim.isAnimating) swipeAnim.stop();
+  }
+
+  void animateSwipeTo(Offset target, {Offset? from}) {
+    final start = from ?? swipeOffset.value;
+    if (start == target) {
+      stopSwipeAnim();
+      swipeOffset.value = target;
+      return;
+    }
+    _swipeFrom = start;
+    _swipeTo = target;
+    swipeOffset.value = start;
+    swipeAnim.forward(from: 0);
+  }
+
+  static const _textureChannel = MethodChannel('bili/video_texture');
+  int? textureSessionId;
+  int? textureId;
+  double videoRatio = 16 / 9;
+  bool textureUnsupported = false;
+  bool creatingTexture = false;
+
+  Future<void> ensureTextureSession() async {
+    if (textureUnsupported ||
+        creatingTexture ||
+        textureSessionId != null ||
+        leaving ||
+        !mounted ||
+        suspended) {
+      return;
+    }
+    creatingTexture = true;
+    try {
+      final res = await _textureChannel
+          .invokeMapMethod<String, dynamic>('create')
+          .timeout(const Duration(milliseconds: 1000), onTimeout: () => null);
+      if (res == null || res['id'] == null || res['textureId'] == null) {
+        textureUnsupported = true;
+        if (mounted) setState(() {});
+        return;
+      }
+      final id = (res['id'] as num).toInt();
+      final tid = (res['textureId'] as num).toInt();
+      final ratio = (res['ratio'] as num?)?.toDouble() ?? (16 / 9);
+      if (!mounted || leaving || suspended) {
+        unawaited(_textureChannel.invokeMethod<void>('dispose', id));
+        return;
+      }
+      setState(() {
+        textureSessionId = id;
+        textureId = tid;
+        if (ratio > 0) videoRatio = ratio;
+        channel = MethodChannel('bili/video/$id');
+      });
+      await load();
+    } catch (_) {
+      textureUnsupported = true;
+      if (mounted) setState(() {});
+    } finally {
+      creatingTexture = false;
+    }
+  }
+
+  void disposeTextureSession() {
+    final id = textureSessionId;
+    textureSessionId = null;
+    textureId = null;
+    if (id != null) {
+      unawaited(
+        _textureChannel
+            .invokeMethod<void>('dispose', id)
+            .catchError((_) {}),
+      );
+    }
+  }
+
   PortraitFeed? flow;
   AuthorFeed? author;
   Future<bool>? locating;
@@ -73,8 +160,10 @@ class _WatchState extends State<Watch>
   double warmedScore = 0;
   bool retryAddress = false;
   String? loadedKey;
+  Video? nextPreviewVideo;
   final Map<String, Future<WatchInfo>> detailQueue = {};
-  ({String key, int quality, int time, StreamPair urls})? prefetched;
+  final Map<String, ({int quality, int time, StreamPair urls})>
+  prefetchedStreams = {};
   bool get immersive => full || portrait;
   late final dm = Danmaku(widget.api);
   Discussion? discussion;
@@ -95,6 +184,13 @@ class _WatchState extends State<Watch>
   }
 
   void showChat() {
+    if (discussion != null &&
+        discussion!.main.rows.isEmpty &&
+        !discussion!.main.loading &&
+        info != null &&
+        info!.aid > 0) {
+      discussion!.load();
+    }
     setState(() {
       settingsOpen = false;
       if (immersive) {
@@ -216,6 +312,14 @@ class _WatchState extends State<Watch>
   void initState() {
     super.initState();
     detailTabs = TabController(length: 2, vsync: this)..addListener(redraw);
+    swipeAnim =
+        AnimationController(
+          vsync: this,
+          duration: const Duration(milliseconds: 180),
+        )..addListener(() {
+          final t = Curves.easeOutCubic.transform(swipeAnim.value);
+          swipeOffset.value = Offset.lerp(_swipeFrom, _swipeTo, t)!;
+        });
     portrait = widget.startPortrait;
     if (portrait) {
       orientPortrait(true);
@@ -239,9 +343,12 @@ class _WatchState extends State<Watch>
     if (!foreground) {
       meter.interrupt();
       boost(false);
+    } else if ((playing || buffering) && !leaving) {
+      command('snapshot');
     }
-    if (state == AppLifecycleState.paused ||
-        state == AppLifecycleState.hidden) {
+    if ((state == AppLifecycleState.paused ||
+            state == AppLifecycleState.hidden) &&
+        !settings.backgroundPlay) {
       command('pause');
     }
   }
@@ -252,6 +359,10 @@ class _WatchState extends State<Watch>
     WidgetsBinding.instance.removeObserver(this);
     audio?.cancel();
     detailTabs.dispose();
+    swipeAnim.dispose();
+    swipeOffset.dispose();
+    progressNotifier.dispose();
+    disposeTextureSession();
     dm.dispose();
     discussion?.dispose();
     timer?.cancel();
@@ -311,7 +422,7 @@ class _WatchState extends State<Watch>
         discussion = Discussion(widget.api, result)..addListener(redraw);
         selected = part;
       });
-      if (result.aid != 0) {
+      if (!portrait && result.aid != 0) {
         discussion!.load();
       }
       if (!portrait) {
@@ -352,33 +463,54 @@ class _WatchState extends State<Watch>
     final token = ++generation;
     meter.interrupt();
     timer?.cancel();
-    setState(() {
-      busy = true;
+    final hotSwap = preloaded != null && channel != null && portrait;
+    if (hotSwap) {
       streamError = null;
       ms = at;
       duration = current.durationSeconds * 1000;
+      progressNotifier.value = (ms: ms, duration: duration);
       playing = play;
-      controls = true;
-    });
+      loadedKey = current.key;
+      urls = preloaded;
+      buffering = false;
+      busy = false;
+    } else {
+      setState(() {
+        busy = true;
+        streamError = null;
+        ms = at;
+        duration = current.durationSeconds * 1000;
+        progressNotifier.value = (ms: ms, duration: duration);
+        playing = play;
+        controls = true;
+      });
+    }
     try {
       final pair =
           preloaded ??
+          downloadManager.findVideoPair(current.key) ??
           await widget.api.streams(current, qn: settings.videoQuality);
       if (!mounted || leaving || token != generation) {
         return;
       }
-      await widget.player.pause();
-      if (!mounted || leaving || token != generation) {
-        return;
+      if (widget.player.playbackState.value.playing) {
+        await widget.player.pause();
+        if (!mounted || leaving || token != generation) {
+          return;
+        }
       }
-      setState(() {
-        loadedKey = current.key;
-        urls = pair;
-        buffering = true;
-      });
+      if (!hotSwap) {
+        setState(() {
+          loadedKey = current.key;
+          urls = pair;
+          buffering = true;
+        });
+      }
       unawaited(localHistory.record(current));
       if (channel != null) {
         await load();
+      } else if (!textureUnsupported && !suspended) {
+        unawaited(ensureTextureSession());
       }
       if (portrait && author == null) {
         unawaited(prefetchNext());
@@ -403,12 +535,28 @@ class _WatchState extends State<Watch>
       'video': source.video.toString(),
       'audio': source.audio.toString(),
       'ms': ms,
-      'play': playing && foreground,
+      'play': playing && (foreground || settings.backgroundPlay),
     });
     if (!mounted || token != generation || leaving) {
       return;
     }
-    setState(() => busy = false);
+    if (busy) {
+      setState(() => busy = false);
+    }
+    if (portrait && author == null) {
+      final next = nextPreviewVideo;
+      final warm = next != null ? prefetchedStreams[next.key] : null;
+      if (warm != null &&
+          warm.quality == settings.videoQuality &&
+          playClock.elapsedMilliseconds - warm.time < 120000) {
+        unawaited(
+          channel?.invokeMethod<void>('warm', {
+            'video': warm.urls.video.toString(),
+            'audio': warm.urls.audio.toString(),
+          }),
+        );
+      }
+    }
     timer?.cancel();
     timer = Timer.periodic(const Duration(milliseconds: 400), (_) {
       if (foreground && (playing || buffering) && !leaving) {
@@ -434,14 +582,15 @@ class _WatchState extends State<Watch>
       if (!mounted ||
           token != generation ||
           leaving ||
-          (method == "play" && !foreground)) {
+          (method == "play" && !foreground && !settings.backgroundPlay)) {
         return;
       }
       final s = await c.invokeMapMethod<String, dynamic>(method, args);
       if (!mounted || token != generation || s == null || leaving) {
         return;
       }
-      if (s['error'] == 'ERROR_CODE_IO_BAD_HTTP_STATUS' &&
+      if ((s['error'] == 'ERROR_CODE_IO_BAD_HTTP_STATUS' ||
+              s['error'] == 'ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT') &&
           !retryAddress &&
           foreground) {
         retryAddress = true;
@@ -476,20 +625,45 @@ class _WatchState extends State<Watch>
           unawaited(prefetchNext());
         }
       }
-      setState(() {
-        ms = s['ms'];
-        if (s['duration'] > 0) {
-          duration = s['duration'];
-        }
-        playing = s['play'];
-        buffering = s['loading'];
-        if (!playing) {
-          controls = true;
-        }
-        if (s['error'] != null) {
-          fail('视频播放失败 · ${s['error']}');
-        }
-      });
+      final nextMs = s['ms'] as int;
+      final rawDuration = s['duration'] as int;
+      final nextDuration = rawDuration > 0 ? rawDuration : duration;
+      final nextPlay = s['play'] as bool;
+      final nextBuffering = s['loading'] as bool;
+      final nextTextureId = (s['textureId'] as num?)?.toInt();
+      final nextRatio = (s['ratio'] as num?)?.toDouble();
+      final hasError = s['error'] != null;
+
+      ms = nextMs;
+      duration = nextDuration;
+      progressNotifier.value = (ms: ms, duration: duration);
+      if (info != null && selected != null) {
+        dm.sync(info!.aid, selected!.cid!, ms, duration);
+      }
+
+      final stateChanged =
+          nextPlay != playing ||
+          nextBuffering != buffering ||
+          (nextTextureId != null && nextTextureId != textureId) ||
+          (nextRatio != null &&
+              nextRatio > 0 &&
+              (nextRatio - videoRatio).abs() > 0.01) ||
+          hasError ||
+          (!nextPlay && !controls);
+      if (stateChanged) {
+        setState(() {
+          playing = nextPlay;
+          buffering = nextBuffering;
+          if (nextTextureId != null) textureId = nextTextureId;
+          if (nextRatio != null && nextRatio > 0) videoRatio = nextRatio;
+          if (!playing) {
+            controls = true;
+          }
+          if (hasError) {
+            fail('视频播放失败 · ${s['error']}');
+          }
+        });
+      }
     } catch (_) {
       if (mounted && token == generation) {
         setState(() => fail('视频组件无法启动'));
@@ -600,6 +774,30 @@ class _WatchState extends State<Watch>
     }
   }
 
+  Future<void> removeSaved() async {
+    final remover = widget.remove;
+    if (remover == null || saving || busy || navigating || selected == null) {
+      return;
+    }
+    setState(() => saving = true);
+    try {
+      await remover(selected!);
+      if (mounted) {
+        notice(context, '已从播放列表移除');
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('移除失败，请重试')));
+      }
+    } finally {
+      if (mounted) {
+        setState(() => saving = false);
+      }
+    }
+  }
+
   Future<void> save() async {
     if (saving || busy || navigating) {
       return;
@@ -636,8 +834,7 @@ class _WatchState extends State<Watch>
       dm.sync(info!.aid, selected!.cid!, ms, duration);
     }
     final v = selected ?? widget.video;
-    final max = math.max(1, duration).toDouble();
-    return ColoredBox(
+    final stage = ColoredBox(
       color: Colors.black,
       child: Stack(
         fit: StackFit.expand,
@@ -649,7 +846,18 @@ class _WatchState extends State<Watch>
               height: double.infinity,
               radius: 0,
             )
-          else
+          else if (textureId != null)
+            Center(
+              child: AspectRatio(
+                aspectRatio: videoRatio,
+                child: Texture(
+                  key: ValueKey(textureId),
+                  textureId: textureId!,
+                  filterQuality: FilterQuality.low,
+                ),
+              ),
+            )
+          else if (textureUnsupported)
             AndroidView(
               viewType: 'bili/video',
               onPlatformViewCreated: (id) {
@@ -659,6 +867,18 @@ class _WatchState extends State<Watch>
                 channel = MethodChannel('bili/video/$id');
                 load();
               },
+            )
+          else
+            Center(
+              child: AspectRatio(
+                aspectRatio: videoRatio,
+                child: Artwork(
+                  v.cover,
+                  width: double.infinity,
+                  height: double.infinity,
+                  radius: 0,
+                ),
+              ),
             ),
           if (portrait && busy && urls != null)
             IgnorePointer(
@@ -704,11 +924,14 @@ class _WatchState extends State<Watch>
             if (dm.enabled)
               Positioned.fill(
                 bottom: controls ? 64 : 0,
-                child: BulletLayer(
-                  dm,
-                  ms,
-                  playing && !buffering && dragging == null,
-                  fast: fast,
+                child: ValueListenableBuilder<({int ms, int duration})>(
+                  valueListenable: progressNotifier,
+                  builder: (_, p, _) => BulletLayer(
+                    dm,
+                    p.ms,
+                    playing && !buffering && dragging == null,
+                    fast: fast,
+                  ),
                 ),
               ),
             if (portrait && controls) ...overlay(v),
@@ -745,13 +968,19 @@ class _WatchState extends State<Watch>
                                 alignment: Alignment.centerLeft,
                                 child: FittedBox(
                                   fit: BoxFit.scaleDown,
-                                  child: Text(
-                                    '${formatTime((dragging?.round() ?? ms) ~/ 1000)} / ${formatTime(duration ~/ 1000)}',
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 12,
-                                    ),
-                                  ),
+                                  child:
+                                      ValueListenableBuilder<
+                                        ({int ms, int duration})
+                                      >(
+                                        valueListenable: progressNotifier,
+                                        builder: (_, p, _) => Text(
+                                          '${formatTime((dragging?.round() ?? p.ms) ~/ 1000)} / ${formatTime(p.duration ~/ 1000)}',
+                                          style: const TextStyle(
+                                            color: Colors.white,
+                                            fontSize: 12,
+                                          ),
+                                        ),
+                                      ),
                                 ),
                               ),
                             ),
@@ -837,12 +1066,11 @@ class _WatchState extends State<Watch>
                               ),
                             ),
                             action('弹幕设置', Icons.tune, configure),
-                            if (!portrait)
-                              action(
-                                full ? '退出全屏' : '全屏',
-                                full ? Icons.fullscreen_exit : Icons.fullscreen,
-                                toggleFull,
-                              ),
+                            action(
+                              full ? '退出全屏' : '全屏',
+                              full ? Icons.fullscreen_exit : Icons.fullscreen,
+                              portrait ? portraitToFullscreen : toggleFull,
+                            ),
                           ],
                         ),
                       ),
@@ -862,17 +1090,30 @@ class _WatchState extends State<Watch>
                             ),
                             inactiveTrackColor: Colors.white38,
                           ),
-                          child: Slider(
-                            key: const Key('video-progress'),
-                            value: (dragging ?? ms.toDouble()).clamp(0, max),
-                            max: max,
-                            onChanged: (n) => setState(() => dragging = n),
-                            onChangeEnd: (n) {
-                              setState(() {
-                                ms = n.round();
-                                dragging = null;
-                              });
-                              command('seek', ms);
+                          child: ValueListenableBuilder<({int ms, int duration})>(
+                            valueListenable: progressNotifier,
+                            builder: (_, p, _) {
+                              final limit = math.max(1, p.duration).toDouble();
+                              return Slider(
+                                key: const Key('video-progress'),
+                                value: (dragging ?? p.ms.toDouble()).clamp(
+                                  0,
+                                  limit,
+                                ),
+                                max: limit,
+                                onChanged: (n) => setState(() => dragging = n),
+                                onChangeEnd: (n) {
+                                  setState(() {
+                                    ms = n.round();
+                                    dragging = null;
+                                    progressNotifier.value = (
+                                      ms: ms,
+                                      duration: duration,
+                                    );
+                                  });
+                                  command('seek', ms);
+                                },
+                              );
                             },
                           ),
                         ),
@@ -976,7 +1217,101 @@ class _WatchState extends State<Watch>
         ],
       ),
     );
+    if (!portrait) return stage;
+    final prevVideo = author != null
+        ? (author!.index > 0 ? author!.videos[author!.index - 1] : null)
+        : (flow != null && flow!.index > 0
+              ? flow!.videos[flow!.index - 1]
+              : null);
+    final nextVideo = author != null
+        ? (author!.index + 1 < author!.videos.length
+              ? author!.videos[author!.index + 1]
+              : null)
+        : (flow != null && flow!.index + 1 < flow!.videos.length
+              ? flow!.videos[flow!.index + 1]
+              : nextPreviewVideo);
+    return ColoredBox(
+      color: Colors.black,
+      child: LayoutBuilder(
+        builder: (_, constraints) {
+          final h = constraints.maxHeight > 0 ? constraints.maxHeight : 720.0;
+          return ValueListenableBuilder<Offset>(
+            valueListenable: swipeOffset,
+            child: stage,
+            builder: (_, offset, child) => Stack(
+              fit: StackFit.expand,
+              children: [
+                Transform.translate(offset: offset, child: child),
+                if (offset.dy < -1 && nextVideo != null)
+                  Transform.translate(
+                    offset: Offset(0, h + offset.dy),
+                    child: _previewPage(nextVideo),
+                  ),
+                if (offset.dy > 1 && prevVideo != null)
+                  Transform.translate(
+                    offset: Offset(0, -h + offset.dy),
+                    child: _previewPage(prevVideo),
+                  ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
   }
+
+  Widget _previewPage(Video v) => ColoredBox(
+    color: Colors.black,
+    child: Stack(
+      fit: StackFit.expand,
+      children: [
+        Center(
+          child: AspectRatio(
+            aspectRatio: 16 / 9,
+            child: Artwork(
+              v.cover,
+              width: double.infinity,
+              height: double.infinity,
+              radius: 0,
+            ),
+          ),
+        ),
+        Positioned(
+          left: 18,
+          right: 76,
+          bottom: 90,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (v.owner.isNotEmpty)
+                Text(
+                  v.owner,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 16,
+                  ),
+                ),
+              const SizedBox(height: 8),
+              Text(
+                v.label,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 19,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
 
   String? relatedId, relatedError;
   List<VideoCard>? recommendations;
@@ -1008,6 +1343,7 @@ class _WatchState extends State<Watch>
     player: widget.player,
     video: target,
     add: widget.add,
+    remove: widget.remove,
     saved: widget.saved,
     onFavorites: widget.onFavorites,
     feed: feed,
@@ -1035,6 +1371,7 @@ class _WatchState extends State<Watch>
         generation++;
         timer?.cancel();
         channel = null;
+        disposeTextureSession();
         playing = false;
         buffering = false;
         setState(() => suspended = true);
@@ -1050,6 +1387,9 @@ class _WatchState extends State<Watch>
         Navigator.pop(context, transfer);
       } else {
         setState(() => suspended = false);
+        if (urls != null && channel == null && !textureUnsupported) {
+          unawaited(ensureTextureSession());
+        }
       }
     } finally {
       openingRelated = false;
@@ -1074,16 +1414,37 @@ class _WatchState extends State<Watch>
           v.title,
           style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
         ),
-        const SizedBox(height: 8),
-        Text(
-          [
-            viewsLabel(detail.views),
-            '${detail.bullets} 条弹幕',
-            detail.date,
-          ].where((s) => s.isNotEmpty).join('   ·   '),
-          style: Theme.of(context).textTheme.bodySmall,
+        const SizedBox(height: 6),
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                [
+                  viewsLabel(detail.views),
+                  '${detail.bullets} 条弹幕',
+                  detail.date,
+                ].where((s) => s.isNotEmpty).join('   ·   '),
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ),
+            if (detail.description.isNotEmpty)
+              IconButton(
+                tooltip: expanded ? '收起简介' : '展开简介',
+                visualDensity: VisualDensity.compact,
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints.tightFor(
+                  width: 32,
+                  height: 32,
+                ),
+                onPressed: () => setState(() => expanded = !expanded),
+                icon: Icon(
+                  expanded ? Icons.expand_less : Icons.expand_more,
+                  size: 20,
+                ),
+              ),
+          ],
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 10),
         Row(
           children: [
             Expanded(
@@ -1129,24 +1490,24 @@ class _WatchState extends State<Watch>
               ),
             ),
             detailAction(
-              saved ? '已加入播放列表' : '加入播放列表',
+              saved ? '移出播放列表' : '加入播放列表',
               saved ? Icons.playlist_add_check : Icons.playlist_add,
               saving
                   ? null
                   : saved
-                  ? () => notice(context, '已在播放列表中')
+                  ? (widget.remove != null
+                        ? removeSaved
+                        : () => notice(context, '已在播放列表中'))
                   : save,
             ),
             const SizedBox(width: 10),
             detailAction('只听音频', Icons.headphones, busy ? null : listen),
-            if (detail.description.isNotEmpty) ...[
-              const SizedBox(width: 10),
-              detailAction(
-                expanded ? '收起简介' : '展开简介',
-                expanded ? Icons.expand_less : Icons.expand_more,
-                () => setState(() => expanded = !expanded),
-              ),
-            ],
+            const SizedBox(width: 10),
+            detailAction(
+              '竖屏播放',
+              Icons.stay_current_portrait,
+              busy || info == null ? null : togglePortrait,
+            ),
           ],
         ),
         if (detail.parts.length > 1)
@@ -1302,9 +1663,15 @@ class _WatchState extends State<Watch>
               title: const Text('视频详情'),
               actions: [
                 IconButton(
-                  tooltip: '竖屏播放',
-                  onPressed: busy || info == null ? null : togglePortrait,
-                  icon: const Icon(Icons.stay_current_portrait),
+                  tooltip: '下载到本地',
+                  onPressed: busy || selected == null
+                      ? null
+                      : () => showDownloadSheet(
+                          context,
+                          api: widget.api,
+                          video: selected!,
+                        ),
+                  icon: const Icon(Icons.download_rounded),
                 ),
               ],
               centerTitle: true,
