@@ -276,7 +276,9 @@ class _DownloadsPageState extends State<DownloadsPage> {
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          '无网络时可直接点击播放已下载的视频与音频',
+                          active.isEmpty
+                              ? '无网络时可直接点击播放已下载的视频与音频'
+                              : '支持断点续传 · 最多同时 ${DownloadManager.maxConcurrent} 个任务（运行 ${downloadManager.runningCount} · 排队 ${downloadManager.queuedCount}）',
                           style: TextStyle(
                             fontSize: 12,
                             color: colors.onSurfaceVariant,
@@ -424,6 +426,26 @@ class _DownloadsPageState extends State<DownloadsPage> {
                                                   color: colors.error,
                                                 ),
                                               )
+                                            else if (item.status ==
+                                                DownloadStatus.paused)
+                                              Text(
+                                                '已暂停 · ${(item.progress * 100).round()}%（支持断点续传）',
+                                                style: TextStyle(
+                                                  fontSize: 11.5,
+                                                  color:
+                                                      colors.onSurfaceVariant,
+                                                ),
+                                              )
+                                            else if (item.status ==
+                                                DownloadStatus.queued)
+                                              Text(
+                                                '排队等待中…',
+                                                style: TextStyle(
+                                                  fontSize: 11.5,
+                                                  color:
+                                                      colors.onSurfaceVariant,
+                                                ),
+                                              )
                                             else ...[
                                               LinearProgressIndicator(
                                                 value: item.totalBytes > 0
@@ -443,19 +465,31 @@ class _DownloadsPageState extends State<DownloadsPage> {
                                           ],
                                         ),
                                       ),
-                                      if (item.status == DownloadStatus.failed)
+                                      if (item.status ==
+                                              DownloadStatus.downloading ||
+                                          item.status == DownloadStatus.queued)
                                         IconButton(
-                                          tooltip: '重试',
-                                          icon: const Icon(
-                                            Icons.refresh_rounded,
-                                          ),
+                                          tooltip: '暂停',
+                                          icon: const Icon(Icons.pause_rounded),
                                           onPressed: () =>
-                                              downloadManager.enqueue(
-                                                widget.api,
-                                                item.video,
-                                                audioOnly: item.audioOnly,
-                                                quality: item.quality,
-                                              ),
+                                              downloadManager.pause(item.id),
+                                        )
+                                      else if (item.status ==
+                                              DownloadStatus.paused ||
+                                          item.status == DownloadStatus.failed)
+                                        IconButton(
+                                          tooltip:
+                                              item.status ==
+                                                  DownloadStatus.paused
+                                              ? '继续下载'
+                                              : '重试',
+                                          icon: Icon(
+                                            item.status == DownloadStatus.paused
+                                                ? Icons.play_arrow_rounded
+                                                : Icons.refresh_rounded,
+                                          ),
+                                          onPressed: () => downloadManager
+                                              .resume(widget.api, item.id),
                                         ),
                                       IconButton(
                                         tooltip: isDone ? '删除' : '取消',

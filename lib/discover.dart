@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'bili_api.dart';
+import 'custom_tabs.dart';
 import 'downloads_page.dart';
 import 'local_history.dart';
 import 'models.dart';
@@ -41,16 +42,15 @@ class Discover extends StatefulWidget {
 
 class _DiscoverState extends State<Discover> with TickerProviderStateMixin {
   static const _tabsKey = 'home.tabs.v1';
-  static const _presets = ['音乐', '翻唱', '吉他', '科普', '动漫', '游戏', '美食', '白噪音'];
   final prefs = SharedPreferencesAsync();
-  final List<String> customTabs = [];
+  final List<CustomTabSpec> customTabs = [];
   late TabController tabs;
   final Map<int, int> tabRefreshTokens = {};
   final Map<String, ({List<Video> videos, int page})> tabSnapshots = {};
   final Set<String> _portraitOpened = {};
   bool _openingPortrait = false;
 
-  List<String> get allTabs => ['推荐', ...customTabs];
+  List<String> get allTabs => ['推荐', ...customTabs.map((e) => e.name)];
 
   Future<void> _openActivePortrait() async {
     if (_openingPortrait) return;
@@ -98,10 +98,17 @@ class _DiscoverState extends State<Discover> with TickerProviderStateMixin {
               chosen = pickFrom(current.videos);
             }
           } else {
-            final next = await widget.api.search(name, current.page + 1);
-            if (next.items.isNotEmpty) {
+            final spec = customTabs[idx - 1];
+            final nextItems = spec.isPopular
+                ? (await widget.api.popularVideos(current.page + 1)).items
+                : (await widget.api.search(
+                    spec.query,
+                    current.page + 1,
+                    order: spec.mode,
+                  )).items;
+            if (nextItems.isNotEmpty) {
               current = (
-                videos: next.items.map((c) => c.video).toList(),
+                videos: nextItems.map((c) => c.video).toList(),
                 page: current.page + 1,
               );
               tabSnapshots[name] = current;
@@ -131,7 +138,12 @@ class _DiscoverState extends State<Discover> with TickerProviderStateMixin {
       if (idx == 0 || widget.openTabFeed == null) {
         widget.openFeed(target, ordered, current.page, true);
       } else {
-        widget.openTabFeed!(target, ordered, current.page, true, name);
+        final spec = customTabs[idx - 1];
+        if (spec.isPopular) {
+          widget.openFeed(target, ordered, current.page, true);
+        } else {
+          widget.openTabFeed!(target, ordered, current.page, true, spec.query);
+        }
       }
     } finally {
       _openingPortrait = false;
@@ -177,13 +189,14 @@ class _DiscoverState extends State<Discover> with TickerProviderStateMixin {
     try {
       final saved = await prefs.getStringList(_tabsKey);
       if (saved != null && saved.isNotEmpty && mounted) {
-        final cleaned = <String>[];
-        for (final t in saved) {
-          final name = t.trim();
-          if (name.isNotEmpty &&
-              name != '推荐' &&
-              !cleaned.any((e) => e.toLowerCase() == name.toLowerCase())) {
-            cleaned.add(name);
+        final cleaned = <CustomTabSpec>[];
+        for (final raw in saved) {
+          final spec = CustomTabSpec.decode(raw);
+          if (spec != null &&
+              !cleaned.any(
+                (e) => e.name.toLowerCase() == spec.name.toLowerCase(),
+              )) {
+            cleaned.add(spec);
           }
         }
         if (cleaned.isNotEmpty) {
@@ -202,169 +215,58 @@ class _DiscoverState extends State<Discover> with TickerProviderStateMixin {
 
   Future<void> _saveTabs() async {
     try {
-      await prefs.setStringList(_tabsKey, customTabs);
+      await prefs.setStringList(
+        _tabsKey,
+        customTabs.map((e) => e.encode()).toList(),
+      );
     } catch (_) {
       /* Ignore storage write failures. */
     }
   }
 
   Future<void> _manageTabs() async {
-    final input = TextEditingController();
-    String? err;
-    await showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      showDragHandle: true,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, update) {
-          Future<void> addTab(String raw) async {
-            final name = raw.trim();
-            if (name.isEmpty) {
-              update(() => err = '请输入频道名称');
-              return;
-            }
-            if (name == '推荐' ||
-                customTabs.any((e) => e.toLowerCase() == name.toLowerCase())) {
-              update(() => err = '该频道已存在');
-              return;
-            }
-            if (name.runes.length > 12) {
-              update(() => err = '频道名称不能超过 12 个字');
-              return;
-            }
-            if (customTabs.length >= 15) {
-              update(() => err = '最多添加 15 个自定义频道');
-              return;
-            }
-            setState(() {
-              customTabs.add(name);
-              _rebuildController(targetIndex: allTabs.length - 1);
-            });
-            await _saveTabs();
-            input.clear();
-            update(() => err = null);
-          }
-
-          Future<void> removeTab(String name) async {
-            setState(() {
-              customTabs.remove(name);
-              _rebuildController();
-            });
-            await _saveTabs();
-            update(() {});
-          }
-
-          return Padding(
-            padding: EdgeInsets.only(
-              left: 18,
-              right: 18,
-              bottom: MediaQuery.viewInsetsOf(ctx).bottom + 20,
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    const Expanded(
-                      child: Text(
-                        '管理首页频道 Tab',
-                        style: TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ),
-                    IconButton(
-                      onPressed: () => Navigator.pop(ctx),
-                      icon: const Icon(Icons.close),
-                    ),
-                  ],
-                ),
-                Text(
-                  '添加后可在首页左右滑切换，每个自定义频道只刷对应主题视频。',
-                  style: TextStyle(
-                    fontSize: 12.5,
-                    color: Theme.of(ctx).colorScheme.onSurfaceVariant,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    Expanded(
-                      child: TextField(
-                        controller: input,
-                        textInputAction: TextInputAction.done,
-                        onSubmitted: addTab,
-                        onChanged: (_) {
-                          if (err != null) update(() => err = null);
-                        },
-                        decoration: InputDecoration(
-                          hintText: '输入频道名，如 音乐 / 吉他 / 科普…',
-                          errorText: err,
-                          isDense: true,
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    FilledButton(
-                      onPressed: () => addTab(input.text),
-                      child: const Text('添加'),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 14),
-                const Text(
-                  '我的频道',
-                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
-                ),
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 6,
-                  children: [
-                    const Chip(label: Text('推荐 · 固定')),
-                    for (final name in customTabs)
-                      InputChip(
-                        label: Text(name),
-                        onPressed: () {
-                          final idx = allTabs.indexOf(name);
-                          if (idx >= 0) tabs.animateTo(idx);
-                          Navigator.pop(ctx);
-                        },
-                        onDeleted: () => removeTab(name),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 14),
-                const Text(
-                  '推荐添加',
-                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
-                ),
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 6,
-                  children: [
-                    for (final preset in _presets)
-                      if (!customTabs.contains(preset))
-                        ActionChip(
-                          label: Text('+ $preset'),
-                          onPressed: () => addTab(preset),
-                        ),
-                  ],
-                ),
-              ],
-            ),
-          );
-        },
-      ),
+    await showCustomTabsSheet(
+      context,
+      tabs: customTabs,
+      onAdd: (spec) async {
+        setState(() {
+          customTabs.add(spec);
+          _rebuildController(targetIndex: allTabs.length - 1);
+        });
+        await _saveTabs();
+      },
+      onUpdate: (index, updated) async {
+        final oldName = customTabs[index].name;
+        setState(() {
+          customTabs[index] = updated;
+          tabSnapshots.remove(oldName);
+        });
+        await _saveTabs();
+      },
+      onRemove: (index) async {
+        final removed = customTabs[index].name;
+        setState(() {
+          customTabs.removeAt(index);
+          tabSnapshots.remove(removed);
+          _rebuildController();
+        });
+        await _saveTabs();
+      },
+      onReorder: (oldIndex, newIndex) async {
+        if (oldIndex < 0 ||
+            oldIndex >= customTabs.length ||
+            newIndex < 0 ||
+            newIndex >= customTabs.length) {
+          return;
+        }
+        setState(() {
+          final item = customTabs.removeAt(oldIndex);
+          customTabs.insert(newIndex, item);
+          _rebuildController(targetIndex: newIndex + 1);
+        });
+        await _saveTabs();
+      },
     );
-    input.dispose();
   }
 
   @override
@@ -451,9 +353,13 @@ class _DiscoverState extends State<Discover> with TickerProviderStateMixin {
             children: [
               for (int i = 0; i < names.length; i++)
                 _DiscoverTabPage(
-                  key: ValueKey('tab-${names[i]}'),
+                  key: ValueKey(
+                    i == 0
+                        ? 'tab-home'
+                        : 'tab-${customTabs[i - 1].name}-${customTabs[i - 1].query}-${customTabs[i - 1].mode}',
+                  ),
                   api: widget.api,
-                  topic: i == 0 ? null : names[i],
+                  spec: i == 0 ? null : customTabs[i - 1],
                   refreshToken: tabRefreshTokens[i] ?? 0,
                   onAddPlaylist: widget.onAddPlaylist,
                   onSnapshot: (list, page) {
@@ -463,7 +369,18 @@ class _DiscoverState extends State<Discover> with TickerProviderStateMixin {
                     if (i == 0 || widget.openTabFeed == null) {
                       widget.openFeed(video, list, page, portrait);
                     } else {
-                      widget.openTabFeed!(video, list, page, portrait, names[i]);
+                      final spec = customTabs[i - 1];
+                      if (spec.isPopular) {
+                        widget.openFeed(video, list, page, portrait);
+                      } else {
+                        widget.openTabFeed!(
+                          video,
+                          list,
+                          page,
+                          portrait,
+                          spec.query,
+                        );
+                      }
                     }
                   },
                 ),
@@ -479,7 +396,7 @@ class _DiscoverTabPage extends StatefulWidget {
   const _DiscoverTabPage({
     super.key,
     required this.api,
-    required this.topic,
+    required this.spec,
     required this.refreshToken,
     required this.openFeed,
     this.onSnapshot,
@@ -487,7 +404,7 @@ class _DiscoverTabPage extends StatefulWidget {
   });
 
   final BiliApi api;
-  final String? topic;
+  final CustomTabSpec? spec;
   final int refreshToken;
   final void Function(Video, List<Video>, int, bool) openFeed;
   final void Function(List<Video>, int)? onSnapshot;
@@ -543,7 +460,8 @@ class _DiscoverTabPageState extends State<_DiscoverTabPage>
       error = null;
     });
     try {
-      if (widget.topic == null) {
+      final spec = widget.spec;
+      if (spec == null) {
         final next = await widget.api.recommendations(page + 1);
         if (next.items.isEmpty) {
           throw const BiliException('暂无推荐视频');
@@ -552,18 +470,44 @@ class _DiscoverTabPageState extends State<_DiscoverTabPage>
         popular = next.popular;
         page++;
         widget.onSnapshot?.call(items.map((c) => c.video).toList(), page);
+      } else if (spec.isPopular) {
+        final nextPage = page + 1;
+        final res = await widget.api.popularVideos(nextPage);
+        if (res.items.isEmpty) {
+          if (page > 0) {
+            page = 0;
+            final first = await widget.api.popularVideos(1);
+            items = first.items;
+            page = 1;
+          } else {
+            throw const BiliException('暂无热门视频');
+          }
+        } else {
+          items = res.items;
+          page = nextPage;
+        }
+        popular = true;
+        widget.onSnapshot?.call(items.map((c) => c.video).toList(), page);
       } else {
         final nextPage = page + 1;
-        final res = await widget.api.search(widget.topic!, nextPage);
+        final res = await widget.api.search(
+          spec.query,
+          nextPage,
+          order: spec.mode,
+        );
         if (res.items.isEmpty) {
           if (page > 0) {
             // Loop back to page 1 when a topic reaches the end.
             page = 0;
-            final first = await widget.api.search(widget.topic!, 1);
+            final first = await widget.api.search(
+              spec.query,
+              1,
+              order: spec.mode,
+            );
             items = first.items;
             page = 1;
           } else {
-            throw BiliException('暂未找到「${widget.topic}」相关视频');
+            throw BiliException('暂未找到「${spec.name}」相关视频');
           }
         } else {
           items = res.items;
@@ -679,7 +623,7 @@ class _DiscoverTabPageState extends State<_DiscoverTabPage>
                         final card = items[i];
                         return _FeedVideoCard(
                           card: card,
-                          tag: widget.topic ?? (popular ? '热门' : null),
+                          tag: widget.spec?.name ?? (popular ? '热门' : null),
                           onTap: () => widget.openFeed(
                             card.video,
                             items.map((c) => c.video).toList(),

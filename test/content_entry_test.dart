@@ -1,4 +1,5 @@
 import 'package:bili_audio/bili_api.dart';
+import 'package:bili_audio/custom_tabs.dart';
 import 'package:bili_audio/discover.dart';
 import 'package:bili_audio/download_manager.dart';
 import 'package:bili_audio/downloads_page.dart';
@@ -360,5 +361,36 @@ void main() {
     final next = await feed.target(1);
     expect(next.title, contains('音乐'));
     expect(tabApi.calls, ['音乐/totalrank/2']);
+  });
+
+  test('CustomTabSpec encode/decode and interrupted download resumes as paused', () {
+    final legacy = CustomTabSpec.decode('音乐');
+    expect(legacy?.name, '音乐');
+    expect(legacy?.query, '音乐');
+    expect(legacy?.mode, 'totalrank');
+
+    const rich = CustomTabSpec(name: '吉他现场', query: '指弹吉他', mode: 'click');
+    final decoded = CustomTabSpec.decode(rich.encode());
+    expect(decoded?.name, '吉他现场');
+    expect(decoded?.query, '指弹吉他');
+    expect(decoded?.mode, 'click');
+    expect(decoded?.modeLabel, '最多播放');
+
+    const pop = CustomTabSpec(name: '热门榜', mode: 'popular');
+    expect(CustomTabSpec.decode(pop.encode())?.isPopular, isTrue);
+
+    final restored = DownloadEntry.fromJson({
+      'id': 'BV1_2_v64',
+      'video': const Video(bvid: 'BV1', title: '测试', cid: 2).toJson(),
+      'audioOnly': false,
+      'quality': 64,
+      'status': 'downloading',
+      'createdAt': 100,
+      'totalBytes': 1000,
+      'receivedBytes': 400,
+    });
+    expect(restored.status, DownloadStatus.paused);
+    expect(restored.progress, closeTo(0.4, 0.001));
+    expect(DownloadManager.maxConcurrent, 2);
   });
 }

@@ -11,7 +11,7 @@ import 'app_settings.dart';
 import 'bili_api.dart';
 import 'models.dart';
 
-enum DownloadStatus { queued, downloading, completed, failed, canceled }
+enum DownloadStatus { queued, downloading, paused, completed, failed, canceled }
 
 class DownloadEntry {
   DownloadEntry({
@@ -67,10 +67,10 @@ class DownloadEntry {
       (s) => s.name == rawStatus,
       orElse: () => DownloadStatus.failed,
     );
-    // Interrupted downloads from a previous session become failed so user can retry.
+    // Interrupted downloads from a previous session become paused so user can resume.
     if (status == DownloadStatus.downloading ||
         status == DownloadStatus.queued) {
-      status = DownloadStatus.failed;
+      status = DownloadStatus.paused;
     }
     return DownloadEntry(
       id: json['id'] as String,
@@ -101,6 +101,7 @@ String formatBytes(int bytes) {
 class DownloadManager extends ChangeNotifier {
   static const storageKey = 'downloads.v1';
   static const _channel = MethodChannel('bili/downloads');
+  static const maxConcurrent = 2;
 
   final SharedPreferencesAsync prefs = SharedPreferencesAsync();
   final Dio _dio = Dio(
@@ -116,6 +117,9 @@ class DownloadManager extends ChangeNotifier {
 
   final List<DownloadEntry> _entries = [];
   final Map<String, CancelToken> _tokens = {};
+  final Set<String> _pausing = {};
+  final Set<String> _running = {};
+  final List<({BiliApi api, DownloadEntry entry})> _queue = [];
   bool _loaded = false;
   String? _baseDir;
 
@@ -130,9 +134,13 @@ class DownloadManager extends ChangeNotifier {
         (e) =>
             e.status == DownloadStatus.downloading ||
             e.status == DownloadStatus.queued ||
+            e.status == DownloadStatus.paused ||
             e.status == DownloadStatus.failed,
       )
       .toList();
+
+  int get runningCount => _running.length;
+  int get queuedCount => _queue.length;
 
   int get totalCompletedBytes => completed.fold(
     0,
@@ -225,6 +233,12 @@ class DownloadManager extends ChangeNotifier {
             existing.status == DownloadStatus.queued)) {
       return existing;
     }
+    if (existing != null &&
+        (existing.status == DownloadStatus.paused ||
+            existing.status == DownloadStatus.failed)) {
+      await resume(api, existing.id);
+      return existing;
+    }
     _entries.removeWhere((e) => e.id == id);
     final entry = DownloadEntry(
       id: id,
@@ -235,10 +249,54 @@ class DownloadManager extends ChangeNotifier {
       createdAt: DateTime.now().millisecondsSinceEpoch,
     );
     _entries.insert(0, entry);
+    _queue.add((api: api, entry: entry));
     notifyListeners();
     await _persist();
-    unawaited(_runDownload(api, entry));
+    _pumpQueue();
     return entry;
+  }
+
+  void _pumpQueue() {
+    while (_running.length < maxConcurrent && _queue.isNotEmpty) {
+      final job = _queue.removeAt(0);
+      if (job.entry.status != DownloadStatus.queued) continue;
+      _running.add(job.entry.id);
+      unawaited(_runDownload(job.api, job.entry));
+    }
+  }
+
+  Future<void> pause(String id) async {
+    final entry = _entries.where((e) => e.id == id).firstOrNull;
+    if (entry == null) return;
+    if (entry.status == DownloadStatus.queued) {
+      _queue.removeWhere((j) => j.entry.id == id);
+      entry.status = DownloadStatus.paused;
+      entry.speedBytesPerSec = 0;
+      notifyListeners();
+      await _persist();
+      return;
+    }
+    if (entry.status == DownloadStatus.downloading) {
+      _pausing.add(id);
+      _tokens[id]?.cancel('pause');
+    }
+  }
+
+  Future<void> resume(BiliApi api, String id) async {
+    final entry = _entries.where((e) => e.id == id).firstOrNull;
+    if (entry == null) return;
+    if (entry.status != DownloadStatus.paused &&
+        entry.status != DownloadStatus.failed) {
+      return;
+    }
+    entry.status = DownloadStatus.queued;
+    entry.error = null;
+    entry.speedBytesPerSec = 0;
+    _queue.removeWhere((j) => j.entry.id == id);
+    _queue.add((api: api, entry: entry));
+    notifyListeners();
+    await _persist();
+    _pumpQueue();
   }
 
   Future<void> _runDownload(BiliApi api, DownloadEntry entry) async {
@@ -246,8 +304,6 @@ class DownloadManager extends ChangeNotifier {
     _tokens[entry.id] = token;
     entry.status = DownloadStatus.downloading;
     entry.error = null;
-    entry.receivedBytes = 0;
-    entry.totalBytes = 0;
     entry.speedBytesPerSec = 0;
     notifyListeners();
 
@@ -317,24 +373,34 @@ class DownloadManager extends ChangeNotifier {
       entry.speedBytesPerSec = 0;
     } on DioException catch (e) {
       if (CancelToken.isCancel(e)) {
-        entry.status = DownloadStatus.canceled;
+        if (_pausing.remove(entry.id)) {
+          entry.status = DownloadStatus.paused;
+        } else {
+          entry.status = DownloadStatus.canceled;
+        }
       } else {
         entry.status = DownloadStatus.failed;
-        entry.error = '下载失败，请检查网络后重试';
+        entry.error = '下载失败，点击继续可断点续传';
       }
       entry.speedBytesPerSec = 0;
     } catch (e) {
-      entry.status = DownloadStatus.failed;
-      entry.error = e is BiliException ? e.message : '下载失败，请重试';
+      if (_pausing.remove(entry.id)) {
+        entry.status = DownloadStatus.paused;
+      } else {
+        entry.status = DownloadStatus.failed;
+        entry.error = e is BiliException ? e.message : '下载失败，请重试';
+      }
       entry.speedBytesPerSec = 0;
     } finally {
       _tokens.remove(entry.id);
+      _running.remove(entry.id);
       if (entry.status == DownloadStatus.canceled) {
         _entries.removeWhere((e) => e.id == entry.id);
         await _deleteFiles(entry);
       }
       notifyListeners();
       await _persist();
+      _pumpQueue();
     }
   }
 
@@ -344,28 +410,90 @@ class DownloadManager extends ChangeNotifier {
     CancelToken token, {
     required void Function(int received, int total, double speed) onProgress,
   }) async {
-    int lastBytes = 0;
-    var lastTime = DateTime.now();
-    await _dio.download(
+    final targetFile = File(savePath);
+    if (targetFile.existsSync() && targetFile.lengthSync() > 0) {
+      final size = targetFile.lengthSync();
+      onProgress(size, size, 0);
+      return;
+    }
+
+    final partFile = File('$savePath.part');
+    int existingBytes = partFile.existsSync() ? partFile.lengthSync() : 0;
+    final response = await _dio.get<ResponseBody>(
       url,
-      savePath,
       cancelToken: token,
-      onReceiveProgress: (received, total) {
-        final now = DateTime.now();
-        final elapsedMs = now.difference(lastTime).inMilliseconds;
-        if (elapsedMs >= 250 || (total > 0 && received >= total)) {
-          final speed = elapsedMs > 0
-              ? (received - lastBytes) * 1000.0 / elapsedMs
-              : 0.0;
-          lastBytes = received;
-          lastTime = now;
-          onProgress(received, total, speed < 0 ? 0 : speed);
-        }
-      },
+      options: Options(
+        responseType: ResponseType.stream,
+        headers: existingBytes > 0 ? {'Range': 'bytes=$existingBytes-'} : null,
+        validateStatus: (code) =>
+            code != null && (code == 200 || code == 206 || code == 416),
+      ),
     );
+    final status = response.statusCode ?? 200;
+    if (status == 416 && partFile.existsSync() && existingBytes > 0) {
+      await partFile.rename(savePath);
+      onProgress(existingBytes, existingBytes, 0);
+      return;
+    }
+
+    final isResume = status == 206 && existingBytes > 0;
+    if (!isResume) existingBytes = 0;
+
+    int totalBytes = 0;
+    final contentRange = response.headers.value('content-range');
+    if (isResume && contentRange != null && contentRange.contains('/')) {
+      totalBytes = int.tryParse(contentRange.split('/').last.trim()) ?? 0;
+    }
+    if (totalBytes <= 0) {
+      final len = int.tryParse(response.headers.value('content-length') ?? '');
+      if (len != null && len > 0) {
+        totalBytes = existingBytes + len;
+      }
+    }
+
+    final sink = partFile.openWrite(
+      mode: isResume ? FileMode.append : FileMode.write,
+    );
+    int received = existingBytes;
+    int lastBytes = received;
+    var lastTime = DateTime.now();
+    try {
+      final stream = response.data?.stream;
+      if (stream != null) {
+        await for (final chunk in stream) {
+          if (token.isCancelled) {
+            throw DioException.requestCancelled(
+              requestOptions: response.requestOptions,
+              reason: token.cancelError?.error ?? 'canceled',
+            );
+          }
+          sink.add(chunk);
+          received += chunk.length;
+          final now = DateTime.now();
+          final elapsedMs = now.difference(lastTime).inMilliseconds;
+          if (elapsedMs >= 250 || (totalBytes > 0 && received >= totalBytes)) {
+            final speed = elapsedMs > 0
+                ? (received - lastBytes) * 1000.0 / elapsedMs
+                : 0.0;
+            lastBytes = received;
+            lastTime = now;
+            onProgress(received, totalBytes, speed < 0 ? 0 : speed);
+          }
+        }
+      }
+      await sink.flush();
+      await sink.close();
+      await partFile.rename(savePath);
+      onProgress(received, totalBytes > 0 ? totalBytes : received, 0);
+    } catch (_) {
+      await sink.close();
+      rethrow;
+    }
   }
 
   Future<void> cancel(String id) async {
+    _pausing.remove(id);
+    _queue.removeWhere((j) => j.entry.id == id);
     _tokens[id]?.cancel('user');
     final entry = _entries.where((e) => e.id == id).firstOrNull;
     if (entry != null && entry.status != DownloadStatus.downloading) {
@@ -377,6 +505,8 @@ class DownloadManager extends ChangeNotifier {
   }
 
   Future<void> remove(String id) async {
+    _pausing.remove(id);
+    _queue.removeWhere((j) => j.entry.id == id);
     _tokens[id]?.cancel('delete');
     final entry = _entries.where((e) => e.id == id).firstOrNull;
     if (entry == null) return;
@@ -387,10 +517,13 @@ class DownloadManager extends ChangeNotifier {
   }
 
   Future<void> clearAll() async {
+    _pausing.clear();
+    _queue.clear();
     for (final token in _tokens.values) {
       token.cancel('clear');
     }
     _tokens.clear();
+    _running.clear();
     final copy = List<DownloadEntry>.of(_entries);
     _entries.clear();
     for (final entry in copy) {
@@ -426,10 +559,13 @@ class DownloadManager extends ChangeNotifier {
   }
 
   void resetForTest() {
+    _pausing.clear();
+    _queue.clear();
     for (final t in _tokens.values) {
       t.cancel();
     }
     _tokens.clear();
+    _running.clear();
     _entries.clear();
     _loaded = false;
   }
