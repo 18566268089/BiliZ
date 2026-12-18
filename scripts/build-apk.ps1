@@ -3,6 +3,15 @@ param(
     [switch]$Release,
     [string]$TargetPlatform = ''
 )
+function Get-BiliApkSha256([string]$Path) {
+    # Windows PowerShell may run without the Get-FileHash module on its module path.
+    $sha = [System.Security.Cryptography.SHA256]::Create()
+    try {
+        $stream = [System.IO.File]::OpenRead($Path)
+        try { return [BitConverter]::ToString($sha.ComputeHash($stream)) }
+        finally { $stream.Dispose() }
+    } finally { $sha.Dispose() }
+}
 Write-Host '[BiliZ build-apk r7 - Android dependency compatibility preflight]'
 Write-Host "Script: $PSCommandPath"
 Write-Host ('Started: ' + (Get-Date -Format 'yyyy-MM-dd HH:mm:ss'))
@@ -93,6 +102,13 @@ try {
     $dist = Join-Path $projectRoot 'dist'
     New-Item -ItemType Directory -Path $dist -Force | Out-Null
     $aapt = Join-Path $sdkRoot 'build-tools\36.0.0\aapt2.exe'
+    # Check the packaged Android resources, including those from the audio plugin.
+    $cardResources = & $aapt dump resources $apk | Select-String 'resource .* (layout/bz_(compact|expanded)|id/bz_(details|progress|clock|duration))\b'
+    if ($LASTEXITCODE -ne 0 -or -not ($cardResources -match 'layout/bz_compact\b') -or
+        ($cardResources -match 'layout/bz_expanded\b|id/bz_')) {
+        throw 'Expected only the compact BiliZ playback card in the APK.'
+    }
+    Write-Host 'PASS: compact-only BiliZ notification resources'
     $packageLine = (& $aapt dump badging $apk | Select-String '^package:').Line
     if ($LASTEXITCODE -ne 0 -or $packageLine -notmatch "versionName='([0-9A-Za-z][0-9A-Za-z.+_-]*)'") {
         throw 'Cannot read a valid versionName from the built APK.'
@@ -108,7 +124,7 @@ try {
     New-Item -ItemType Directory -Path $latest -Force | Out-Null
     $current = Join-Path $latest (Split-Path -Leaf $outputApk)
     Copy-Item -LiteralPath $outputApk -Destination $current -Force
-    if ((Get-FileHash -LiteralPath $current).Hash -ne (Get-FileHash -LiteralPath $outputApk).Hash) {
+    if ((Get-BiliApkSha256 $current) -ne (Get-BiliApkSha256 $outputApk)) {
         throw 'Latest APK copy verification failed.'
     }
     $cleanupPattern = if ($Release) {
@@ -120,7 +136,7 @@ try {
         if ($previous.FullName -eq $current) { continue }
         $original = Join-Path $dist $previous.Name
         if ((Test-Path -LiteralPath $original) -and
-            (Get-FileHash -LiteralPath $original).Hash -eq (Get-FileHash -LiteralPath $previous.FullName).Hash) {
+            (Get-BiliApkSha256 $original) -eq (Get-BiliApkSha256 $previous.FullName)) {
             Remove-Item -LiteralPath $previous.FullName
         }
     }

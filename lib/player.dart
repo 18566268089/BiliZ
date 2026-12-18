@@ -15,11 +15,38 @@ import 'batch_logic.dart';
 import 'download_manager.dart';
 import 'media_presentation.dart';
 import 'models.dart';
+import 'playlist_library.dart';
+
+MediaItem notificationItem(MediaItem item, {required bool hidden}) {
+  if (!hidden) return item;
+  return MediaItem(
+    id: item.id,
+    title: '音频播放中',
+    artist: '善良的up主',
+    displayTitle: '音频播放中',
+    displaySubtitle: '善良的up主',
+    duration: item.duration,
+  );
+}
+
+// The player UI and lyrics keep the original metadata inside the app.
+extension PlayerDisplay on BiliPlayer {
+  MediaItem? inAppItem(MediaItem? item) {
+    if (item == null || item.album != null || item.displayTitle != '音频播放中') {
+      return item;
+    }
+    final video = tracks.where((v) => v.key == item.id).firstOrNull;
+    return video == null
+        ? item
+        : _original(video).copyWith(duration: item.duration);
+  }
+}
 
 typedef SleepTimerState = ({bool active, bool afterTrack, Duration remaining});
 
 class BiliPlayer extends BaseAudioHandler with QueueHandler, SeekHandler {
   BiliPlayer(this.api) {
+    settings.addListener(_refreshPrivacy);
     AudioService.asyncError.listen((error) {
       lastServiceError =
           RegExp(
@@ -115,6 +142,7 @@ class BiliPlayer extends BaseAudioHandler with QueueHandler, SeekHandler {
       );
     }
   }
+
   bool _interrupted = false;
   String? _resumeId;
   Duration _startAt = Duration.zero;
@@ -141,7 +169,11 @@ class BiliPlayer extends BaseAudioHandler with QueueHandler, SeekHandler {
         ? 0
         : _player.position.inMilliseconds;
     try {
-      await settings.prefs.setStringList('resume.v1', [item.id, '$ms']);
+      await settings.prefs.setStringList('resume.v1', [
+        item.id,
+        '$ms',
+        _queueId,
+      ]);
     } catch (_) {
       /* A storage error should not interrupt playback. */
     }
@@ -177,6 +209,19 @@ class BiliPlayer extends BaseAudioHandler with QueueHandler, SeekHandler {
   bool _wantedPlay = false;
   bool _failed = false;
   String _queueName = '全部音频';
+  String _queueId = allAudioId;
+  String _resumeQueue = allAudioId;
+  bool _hidden = settings.hidesQueue(allAudioId);
+
+  void _refreshPrivacy() {
+    if (_hidden == settings.hidesQueue(_queueId)) return;
+    final current = mediaItem.value;
+    refreshQueue();
+    if (current != null && index >= 0 && index < tracks.length) {
+      mediaItem.add(_item(tracks[index]).copyWith(duration: current.duration));
+    }
+  }
+
   bool shuffle = false;
   AudioServiceRepeatMode repeat = AudioServiceRepeatMode.none;
 
@@ -186,10 +231,11 @@ class BiliPlayer extends BaseAudioHandler with QueueHandler, SeekHandler {
     if (settings.remember) {
       try {
         final saved = await settings.prefs.getStringList('resume.v1');
-        if (saved != null && saved.length == 2) {
+        if (saved != null && saved.length >= 2) {
           _resumeId = saved.first;
+          if (saved.length >= 3) _resumeQueue = saved[2];
           _startAt = Duration(
-            milliseconds: max(0, int.tryParse(saved.last) ?? 0),
+            milliseconds: max(0, int.tryParse(saved[1]) ?? 0),
           );
         }
       } catch (_) {
@@ -215,7 +261,10 @@ class BiliPlayer extends BaseAudioHandler with QueueHandler, SeekHandler {
     });
   }
 
-  MediaItem _item(Video video) => MediaItem(
+  MediaItem _item(Video video) =>
+      notificationItem(_original(video), hidden: _hidden);
+
+  MediaItem _original(Video video) => MediaItem(
     id: video.key,
     title: video.label,
     artist: video.owner,
@@ -224,11 +273,14 @@ class BiliPlayer extends BaseAudioHandler with QueueHandler, SeekHandler {
     artUri: mediaArtworkUri(video.cover),
     artHeaders: const {'Referer': 'https://www.bilibili.com/'},
     displayTitle: mediaLine(video.label),
-    displaySubtitle: mediaLine(video.owner).isEmpty ? _queueName : mediaLine(video.owner),
+    displaySubtitle: mediaLine(video.owner).isEmpty
+        ? _queueName
+        : mediaLine(video.owner),
   );
 
   void refreshQueue() {
-    queueTitle.add(_queueName);
+    _hidden = settings.hidesQueue(_queueId);
+    queueTitle.add(_hidden ? '音频播放中' : _queueName);
     queue.add(tracks.map(_item).toList());
   }
 
@@ -238,11 +290,13 @@ class BiliPlayer extends BaseAudioHandler with QueueHandler, SeekHandler {
     List<Video> source,
     int target, {
     String? title,
+    String? queueId,
     Duration? position,
     bool autoplay = true,
   }) async {
     if (_mutatingQueue || target < 0 || target >= source.length) return;
     final snapshot = List<Video>.of(source);
+    if (queueId != null) _queueId = queueId;
     if (title != null) _queueName = title;
     tracks
       ..clear()
@@ -251,9 +305,26 @@ class BiliPlayer extends BaseAudioHandler with QueueHandler, SeekHandler {
     await playAt(target, position: position, autoplay: autoplay);
   }
 
-  void prepareQueueIfIdle(List<Video> source) {
+  void prepareQueueIfIdle(List<Video> source, {PlaylistLibrary? startup}) {
     if (_mutatingQueue || index >= 0 || mediaItem.value != null) return;
+    _queueId = allAudioId;
     _queueName = '全部音频';
+    if (startup != null && _resumeQueue != allAudioId && _resumeId != null) {
+      final single =
+          _resumeQueue == offlineQueueId || _resumeQueue == videoQueueId;
+      final restored = single
+          ? source.where((v) => v.key == _resumeId).toList()
+          : startup.inGroup(_resumeQueue);
+      if (restored.any((v) => v.key == _resumeId)) {
+        _queueId = _resumeQueue;
+        _queueName = builtInQueues[_queueId] ?? startup.name(_queueId);
+        source = restored;
+      } else if (settings.hidesQueue(_resumeQueue)) {
+        // Never auto-resume a removed private group under a public identity.
+        _resumeId = null;
+        _startAt = Duration.zero;
+      }
+    }
     tracks
       ..clear()
       ..addAll(source);
@@ -505,6 +576,7 @@ class BiliPlayer extends BaseAudioHandler with QueueHandler, SeekHandler {
           await settings.prefs.setStringList('resume.v1', [
             mediaItem.value!.id,
             '${target.inMilliseconds}',
+            _queueId,
           ]);
         } catch (_) {
           /* Keep the in-memory seek position. */

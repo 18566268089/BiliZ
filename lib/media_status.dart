@@ -67,7 +67,7 @@ Future<void> showMediaStatus(BuildContext context, BiliPlayer player) async {
       '通知样式：${mediaLayoutLabel(m)}',
       if (m['template'] != null) '系统通知模板：${m["template"]}',
       if (m['customCard'] == true)
-        '自定义视图：收起${m["customCompact"] == true ? "有" : "无"} · 展开${m["customExpanded"] == true ? "有" : "无"}',
+        '自定义视图：仅紧凑布局（系统展开时保持相同内容）',
       if (twilight && (m['enabled'] == false || m['permission'] == false))
         '开启通知权限后可使用樱花白，当前回退至系统模板。',
       '通知权限：${m["permission"] == true ? "已授权或无需申请" : "未授权"}',

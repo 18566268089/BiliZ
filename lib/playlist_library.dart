@@ -5,6 +5,15 @@ import 'models.dart';
 const allAudioId = 'all';
 const ungroupedId = 'ungrouped';
 const activeQueueId = 'activeQueue';
+const offlineQueueId = 'offline';
+const videoQueueId = 'video';
+
+const builtInQueues = {
+  allAudioId: '全部音频',
+  ungroupedId: '未分组',
+  offlineQueueId: '离线音频',
+  videoQueueId: '纯音频',
+};
 
 class PlaylistGroup {
   const PlaylistGroup(this.id, this.name);

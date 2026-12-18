@@ -20,7 +20,7 @@ class MiniPlayer extends StatelessWidget {
     stream: player.mediaItem,
     initialData: player.mediaItem.value,
     builder: (_, media) {
-      final item = media.data;
+      final item = player.inAppItem(media.data);
       final idle = item == null;
       return Padding(
         padding: const EdgeInsets.fromLTRB(12, 7, 12, 10),
@@ -236,7 +236,7 @@ class FullPlayer extends StatelessWidget {
             stream: player.mediaItem,
             initialData: player.mediaItem.value,
             builder: (_, itemSnapshot) {
-              final item = itemSnapshot.data;
+              final item = player.inAppItem(itemSnapshot.data);
               return StreamBuilder<List<MediaItem>>(
                 stream: player.queue,
                 initialData: player.queue.value,

@@ -189,7 +189,7 @@ class DownloadsPage extends StatefulWidget {
   });
 
   final BiliApi api;
-  final ValueChanged<Video> openVideo;
+  final ValueChanged<DownloadEntry> openVideo;
   final ValueChanged<Video> playAudio;
   final Widget mini;
 
@@ -349,7 +349,7 @@ class _DownloadsPageState extends State<DownloadsPage> {
                                 onTap: isDone
                                     ? () => item.audioOnly
                                           ? widget.playAudio(item.video)
-                                          : widget.openVideo(item.video)
+                                          : widget.openVideo(item)
                                     : null,
                                 child: Padding(
                                   padding: const EdgeInsets.all(10),

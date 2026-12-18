@@ -51,7 +51,6 @@ class PortraitFeed {
   Future<void>? _loading;
   Future<Video>? _pending;
   List<Video> _queue = [];
-  double? _previewScore;
   Object? _failure;
 
   void _add(List<Video> pool, Iterable<Video> batch, int limit) {
@@ -200,10 +199,9 @@ class PortraitFeed {
     if (_epoch != epoch || _revision != profile.revision || _origin != index) {
       return [];
     }
-    final negativeShift =
-        score != null &&
-        score < 0 &&
-        (_previewScore == null || _previewScore! >= 0);
+    final headIsRelated =
+        _queue.isNotEmpty && _related.any((v) => v.bvid == _queue.first.bvid);
+    final negativeShift = score != null && score <= -3 && headIsRelated;
     if (_queue.isEmpty ||
         negativeShift ||
         _queue.any(
@@ -212,7 +210,6 @@ class PortraitFeed {
               profile.cooling(v.bvid) ||
               profile.isBlockedCreator(v.owner),
         )) {
-      _previewScore = score;
       _queue = _rank(score);
     }
     if (_queue.isEmpty) {

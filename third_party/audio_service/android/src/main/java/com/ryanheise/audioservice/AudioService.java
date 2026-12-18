@@ -413,7 +413,6 @@ public class AudioService extends MediaBrowserServiceCompat {
     }
 
     public void stop() {
-        progressHandler.removeCallbacks(progressTick);
         verifyHandler.removeCallbacksAndMessages(null);
         deactivateMediaSession();
         stopSelf();
@@ -421,7 +420,6 @@ public class AudioService extends MediaBrowserServiceCompat {
 
     @Override
     public void onDestroy() {
-        progressHandler.removeCallbacks(progressTick);
         verifyHandler.removeCallbacksAndMessages(null);
         super.onDestroy();
         if (listener != null) {
@@ -566,16 +564,6 @@ public class AudioService extends MediaBrowserServiceCompat {
 
     void setState(List<MediaControl> controls, long actionBits, int[] compactActionIndices, AudioProcessingState processingState, boolean playing, long position, long bufferedPosition, float speed, long updateTime, Integer errorCode, String errorMessage, int repeatMode, int shuffleMode, boolean captioningEnabled, Long queueIndex) {
         boolean notificationChanged = processingState != this.processingState || playing != this.playing;
-        if (notificationCreated && useTwilight()) {
-            PlaybackStateCompat previous = mediaSession.getController().getPlaybackState();
-            if (previous != null) {
-                long expected = previous.getPosition();
-                if (previous.getState() == PlaybackStateCompat.STATE_PLAYING) {
-                    expected += (updateTime - previous.getLastPositionUpdateTime()) * previous.getPlaybackSpeed();
-                }
-                if (Math.abs(position - expected) > 1000) notificationChanged = true;
-            }
-        }
         if (!Arrays.equals(compactActionIndices, this.compactActionIndices)) {
             notificationChanged = true;
         }
@@ -711,37 +699,15 @@ public class AudioService extends MediaBrowserServiceCompat {
                 android.Manifest.permission.POST_NOTIFICATIONS) == android.content.pm.PackageManager.PERMISSION_GRANTED);
     }
 
-    private final Handler progressHandler = new Handler(Looper.getMainLooper());
-    private final Runnable progressTick = () -> {
-        if (instance != this || !playing || !notificationCreated || mediaSession == null) return;
-        if (((PowerManager) getSystemService(POWER_SERVICE)).isInteractive()) {
-            updateNotification();
-        } else {
-            scheduleProgress();
-        }
-    };
-
-    private void scheduleProgress() {
-        progressHandler.removeCallbacks(progressTick);
-        if (playing && mediaSession != null && mediaMetadata != null
-                && mediaMetadata.getLong(MediaMetadataCompat.METADATA_KEY_DURATION) > 0) {
-            progressHandler.postDelayed(progressTick, 5000);
-        }
-    }
-
     private Notification buildNotification() {
-        progressHandler.removeCallbacks(progressTick);
         if (useTwilight()) {
             try {
                 NotificationCompat.Builder custom = getNotificationBuilder();
                 if (config.androidNotificationClickStartsActivity) custom.setContentIntent(contentIntent);
                 synchronized (this) {
-                    Notification card = TwilightNotification.build(this, custom, mediaSession,
+                    return TwilightNotification.build(this, custom, mediaSession,
                             mediaMetadata, artBitmap == null ? placeholder : artBitmap,
-                            SYSTEM_COVER_SLOT ? null : expandedCover(),
                             playing, SYSTEM_COVER_SLOT);
-                    scheduleProgress();
-                    return card;
                 }
             } catch (RuntimeException ignored) {
                 // Keep the standard media notification available on incompatible firmware.
@@ -818,6 +784,7 @@ public class AudioService extends MediaBrowserServiceCompat {
             notificationBuilder = new NotificationCompat.Builder(this, notificationChannelId)
                     .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
                     .setCategory(NotificationCompat.CATEGORY_TRANSPORT)
+                    .setPriority(NotificationCompat.PRIORITY_LOW)
                     .setOnlyAlertOnce(true)
                     .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
                     .setWhen(0)
@@ -831,7 +798,6 @@ public class AudioService extends MediaBrowserServiceCompat {
     }
 
     public void handleDeleteNotification() {
-        progressHandler.removeCallbacks(progressTick);
         if (listener == null) return;
         listener.onClose();
     }
@@ -944,17 +910,6 @@ public class AudioService extends MediaBrowserServiceCompat {
      *  - https://9to5google.com/2020/08/02/android-11-lockscreen-art/
      */
     private final Bitmap placeholder = TwilightArtwork.thumbnail(null);
-    private Bitmap mascot, expandedArt, expandedSource;
-
-    private synchronized Bitmap expandedCover() {
-        if (mascot == null) mascot = BitmapFactory.decodeResource(getResources(), R.drawable.biliz_mascot);
-        if (expandedSource != artBitmap || expandedArt == null) {
-            expandedSource = artBitmap;
-            expandedArt = TwilightArtwork.expanded(artBitmap == null ? placeholder : artBitmap, mascot);
-        }
-        return expandedArt;
-    }
-
     synchronized void setMetadata(MediaMetadataCompat mediaMetadata) {
         String source = mediaMetadata.getString("artCacheFile");
         String uri = mediaMetadata.getString(MediaMetadataCompat.METADATA_KEY_DISPLAY_ICON_URI);

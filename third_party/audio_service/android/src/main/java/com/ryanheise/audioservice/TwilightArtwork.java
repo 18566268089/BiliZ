@@ -44,15 +44,4 @@ final class TwilightArtwork {
         }
         return out;
     }
-
-    static Bitmap expanded(Bitmap thumbnail, Bitmap mascot) {
-        Bitmap out = Bitmap.createBitmap(240, 240, Bitmap.Config.ARGB_8888);
-        Canvas canvas = new Canvas(out);
-        canvas.drawBitmap(thumbnail, null, new RectF(0, 0, SIZE, SIZE), null);
-        Paint white = new Paint(Paint.ANTI_ALIAS_FLAG);
-        white.setColor(Color.WHITE);
-        canvas.drawRoundRect(new RectF(146, 146, 240, 240), 29, 29, white);
-        crop(canvas, mascot, new RectF(152, 152, 234, 234), 23);
-        return out;
-    }
 }

@@ -3,6 +3,7 @@ import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'app_settings.dart';
 import 'media_status.dart';
 import 'player.dart';
+import 'playlist_library.dart';
 import 'portrait_profile.dart';
 import 'portrait_profile_sheet.dart';
 import 'ui_components.dart';
@@ -26,11 +27,13 @@ class SettingsPage extends StatelessWidget {
     required this.account,
     required this.loggedIn,
     required this.onAccount,
+    this.groups = const [],
   });
   final BiliPlayer player;
   final String? account;
   final bool loggedIn;
   final VoidCallback onAccount;
+  final List<PlaylistGroup> groups;
 
   Future<void> clearImages(BuildContext context, VoidCallback refresh) async {
     final clear = await showDialog<bool>(
@@ -271,6 +274,19 @@ class SettingsPage extends StatelessWidget {
                       (v) => settings.autoplay = v,
                     ),
                   ]),
+                  section('通知栏播放器', [
+                    link(
+                      Icons.visibility_off_outlined,
+                      '隐私模式',
+                      PrivacyPage.labels[settings.privacy.index],
+                      () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => PrivacyPage(groups: groups),
+                        ),
+                      ),
+                    ),
+                  ]),
                   section('歌词与存储', [
                     link(
                       Icons.lyrics_outlined,
@@ -307,6 +323,77 @@ class SettingsPage extends StatelessWidget {
   );
 }
 
+class PrivacyPage extends StatelessWidget {
+  const PrivacyPage({super.key, required this.groups});
+  final List<PlaylistGroup> groups;
+  static const labels = ['关闭', '始终开启', '智能隐私模式'];
+
+  @override
+  Widget build(BuildContext context) {
+    final queues = {
+      ...builtInQueues,
+      for (final group in groups) group.id: group.name,
+    };
+    return Scaffold(
+      appBar: AppBar(title: const Text('隐私模式')),
+      body: SafeArea(
+        child: ListenableBuilder(
+          listenable: settings,
+          builder: (context, _) => ListView(
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            children: [
+              const Padding(
+                padding: EdgeInsets.fromLTRB(20, 4, 20, 16),
+                child: Text('开启后，通知栏和锁屏隐藏封面，标题显示「音频播放中」，作者显示「善良的up主」。应用内正常显示。'),
+              ),
+              RadioGroup<NotificationPrivacy>(
+                groupValue: settings.privacy,
+                onChanged: (mode) {
+                  if (mode == null) return;
+                  settings.privacy = mode;
+                  _save(context);
+                },
+                child: Column(
+                  children: [
+                    for (final mode in NotificationPrivacy.values)
+                      RadioListTile<NotificationPrivacy>(
+                        value: mode,
+                        title: Text(labels[mode.index]),
+                      ),
+                  ],
+                ),
+              ),
+              if (settings.privacy == NotificationPrivacy.smart) ...[
+                const Divider(),
+                const Padding(
+                  padding: EdgeInsets.fromLTRB(20, 12, 20, 8),
+                  child: Text('选择要隐藏的播放队列。相同音频从不同队列播放时，跟随播放来源。'),
+                ),
+                for (final entry in queues.entries)
+                  SwitchListTile(
+                    title: Text(entry.value),
+                    subtitle: builtInQueues.containsKey(entry.key)
+                        ? null
+                        : const Text('自建分组'),
+                    value: settings.privateQueues.contains(entry.key),
+                    onChanged: (enabled) {
+                      if (enabled) {
+                        settings.privateQueues.add(entry.key);
+                      } else {
+                        settings.privateQueues.remove(entry.key);
+                      }
+                      _save(context);
+                    },
+                  ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class ThemePicker extends StatefulWidget {
   const ThemePicker({super.key, required this.player});
   final BiliPlayer player;
@@ -325,7 +412,7 @@ class _ThemePickerState extends State<ThemePicker> {
             MediaQuery.platformBrightnessOf(context) == Brightness.dark;
     final theme = themes[selected].build(dim);
     final c = theme.colorScheme;
-    final item = widget.player.mediaItem.value;
+    final item = widget.player.inAppItem(widget.player.mediaItem.value);
     return AnimatedTheme(
       data: theme,
       duration: const Duration(milliseconds: 180),

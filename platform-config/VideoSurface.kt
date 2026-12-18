@@ -34,8 +34,8 @@ private fun buildHttpFactory(): DefaultHttpDataSource.Factory =
 private fun buildLowLatencyPlayer(context: Context): ExoPlayer {
     val loadControl = DefaultLoadControl.Builder()
         .setBufferDurationsMs(
+            6_000,
             15_000,
-            50_000,
             500,
             1_000
         )
@@ -102,6 +102,7 @@ private class VideoTextureSession(
     private var pendingWarmVideo: String? = null
     private var pendingWarmAudio: String? = null
     private var cleanupGen = 0
+    private var warmGen = 0
     private var disposed = false
 
     var currentRatio = 16f / 9f
@@ -295,11 +296,15 @@ private class VideoTextureSession(
                         val videoUri = call.argument<String>("video")
                         val audioUri = call.argument<String>("audio")
                         if (!videoUri.isNullOrEmpty() && !audioUri.isNullOrEmpty()) {
+                            pendingWarmVideo = videoUri
+                            pendingWarmAudio = audioUri
                             if (activePlayer.playbackState == Player.STATE_READY) {
-                                startStandbyWarm(videoUri, audioUri)
-                            } else {
-                                pendingWarmVideo = videoUri
-                                pendingWarmAudio = audioUri
+                                val gen = ++warmGen
+                                mainHandler.postDelayed({
+                                    if (!disposed && gen == warmGen) {
+                                        flushPendingWarmIfReady()
+                                    }
+                                }, 220L)
                             }
                         }
                         result.success(null)
@@ -355,6 +360,7 @@ class VideoSurface(context: Context, messenger: BinaryMessenger, id: Int) : Plat
     private var pendingWarmVideo: String? = null
     private var pendingWarmAudio: String? = null
     private var cleanupGen = 0
+    private var warmGen = 0
     private var disposed = false
     private var ratio = 16f / 9
 
@@ -526,11 +532,21 @@ class VideoSurface(context: Context, messenger: BinaryMessenger, id: Int) : Plat
                         val videoUri = call.argument<String>("video")
                         val audioUri = call.argument<String>("audio")
                         if (!videoUri.isNullOrEmpty() && !audioUri.isNullOrEmpty()) {
+                            pendingWarmVideo = videoUri
+                            pendingWarmAudio = audioUri
                             if (activePlayer.playbackState == Player.STATE_READY) {
-                                startStandbyWarm(videoUri, audioUri)
-                            } else {
-                                pendingWarmVideo = videoUri
-                                pendingWarmAudio = audioUri
+                                val gen = ++warmGen
+                                root.postDelayed({
+                                    if (!disposed && gen == warmGen && activePlayer.playbackState == Player.STATE_READY) {
+                                        val v = pendingWarmVideo
+                                        val a = pendingWarmAudio
+                                        if (!v.isNullOrEmpty() && !a.isNullOrEmpty()) {
+                                            pendingWarmVideo = null
+                                            pendingWarmAudio = null
+                                            startStandbyWarm(v, a)
+                                        }
+                                    }
+                                }, 220L)
                             }
                         }
                         result.success(null)

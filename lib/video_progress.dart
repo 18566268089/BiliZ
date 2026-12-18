@@ -11,11 +11,11 @@ class VideoProgressStore {
 
   final SharedPreferencesAsync prefs = SharedPreferencesAsync();
   final Map<String, SavedVideoProgress> _entries = {};
-  bool _loaded = false;
+  Future<void>? _loading;
 
-  Future<void> ensureLoaded() async {
-    if (_loaded) return;
-    _loaded = true;
+  Future<void> ensureLoaded() => _loading ??= _load();
+
+  Future<void> _load() async {
     try {
       final raw = await prefs.getString(storageKey);
       if (raw == null || raw.isEmpty) return;
@@ -27,7 +27,9 @@ class VideoProgressStore {
           final cid = v['cid'];
           final ms = v['ms'];
           if (cid is int && ms is int && ms > 0) {
-            _entries[entry.key as String] = (cid: cid, ms: ms);
+            // Legacy records were keyed by bvid only.
+            final bvid = (entry.key as String).split(':').first;
+            _entries['$bvid:$cid'] = (cid: cid, ms: ms);
           }
         }
       }
@@ -36,9 +38,14 @@ class VideoProgressStore {
     }
   }
 
-  Future<SavedVideoProgress?> read(String bvid) async {
+  Future<SavedVideoProgress?> read(String bvid, {int? cid}) async {
     await ensureLoaded();
-    return _entries[bvid];
+    if (cid != null) return _entries['$bvid:$cid'];
+    // Insertion order tracks the last watched part for links without a cid.
+    return _entries.entries
+        .where((e) => e.key.startsWith('$bvid:'))
+        .lastOrNull
+        ?.value;
   }
 
   /// Saves progress when watched > 5s and not near the end; clears near end.
@@ -50,15 +57,16 @@ class VideoProgressStore {
   }) async {
     if (bvid.isEmpty || cid <= 0) return;
     await ensureLoaded();
+    final key = '$bvid:$cid';
     final nearEnd = durationMs > 0 && durationMs - ms <= 5000;
     if (ms < 5000 || nearEnd) {
-      if (_entries.remove(bvid) != null) {
+      if (_entries.remove(key) != null) {
         await _persist();
       }
       return;
     }
-    _entries.remove(bvid);
-    _entries[bvid] = (cid: cid, ms: ms);
+    _entries.remove(key);
+    _entries[key] = (cid: cid, ms: ms);
     while (_entries.length > maxEntries) {
       _entries.remove(_entries.keys.first);
     }
@@ -81,7 +89,7 @@ class VideoProgressStore {
 
   void resetForTest() {
     _entries.clear();
-    _loaded = false;
+    _loading = null;
   }
 }
 

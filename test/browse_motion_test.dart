@@ -31,7 +31,7 @@ class _Player extends BaseAudioHandler implements BiliPlayer {
   @override
   void restoreStartup() {}
   @override
-  void prepareQueueIfIdle(List<Video> source) {}
+  void prepareQueueIfIdle(List<Video> source, {PlaylistLibrary? startup}) {}
   @override
   dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
 }

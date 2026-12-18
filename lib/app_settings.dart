@@ -2,7 +2,9 @@ import 'dart:convert';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-const versionName = '0.9.34';
+const versionName = '0.9.40';
+
+enum NotificationPrivacy { off, always, smart }
 
 class AppSettings extends ChangeNotifier {
   int palette = 0;
@@ -12,6 +14,12 @@ class AppSettings extends ChangeNotifier {
       autoplay = false,
       syncHistory = false,
       backgroundPlay = false;
+  NotificationPrivacy privacy = NotificationPrivacy.off;
+  final privateQueues = <String>{};
+  bool hidesQueue(String id) =>
+      privacy == NotificationPrivacy.always ||
+      (privacy == NotificationPrivacy.smart && privateQueues.contains(id));
+
   int lyricSize = 1;
   int videoQuality = 64;
   static const qualities = [(32, '480P'), (64, '720P'), (80, '1080P')];
@@ -26,6 +34,14 @@ class AppSettings extends ChangeNotifier {
       final data = jsonDecode(await prefs.getString(key) ?? '{}') as Map;
       palette = (data['palette'] as int? ?? 0).clamp(0, themes.length - 1);
       mode = ThemeMode.values[(data['mode'] as int? ?? 0).clamp(0, 2)];
+      privacy =
+          NotificationPrivacy.values
+              .where((mode) => mode.name == data['privacy'])
+              .firstOrNull ??
+          NotificationPrivacy.off;
+      privateQueues
+        ..clear()
+        ..addAll((data['privateQueues'] as List? ?? []).whereType<String>());
       remember = data['remember'] != false;
       unplug = data['unplug'] != false;
       autoplay = data['autoplay'] == true;
@@ -46,6 +62,8 @@ class AppSettings extends ChangeNotifier {
       jsonEncode({
         'palette': palette,
         'mode': mode.index,
+        'privacy': privacy.name,
+        'privateQueues': privateQueues.toList(),
         'remember': remember,
         'unplug': unplug,
         'autoplay': autoplay,

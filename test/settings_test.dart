@@ -2,6 +2,7 @@ import 'package:audio_service/audio_service.dart';
 import 'package:bili_audio/app_settings.dart';
 import 'package:bili_audio/media_status.dart';
 import 'package:bili_audio/player.dart';
+import 'package:bili_audio/playlist_library.dart';
 import 'package:bili_audio/settings_page.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -51,6 +52,41 @@ void main() {
     SharedPreferencesAsyncPlatform.instance =
         InMemorySharedPreferencesAsync.empty();
   });
+  testWidgets(
+    'smart privacy persists group choices independently of global mode',
+    (tester) async {
+      addTearDown(() {
+        settings.privacy = NotificationPrivacy.off;
+        settings.privateQueues.clear();
+      });
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: PrivacyPage(
+            groups: [
+              PlaylistGroup('group-1', '通勤'),
+              PlaylistGroup('group-2', '学习'),
+            ],
+          ),
+        ),
+      );
+      await tester.tap(find.text('智能隐私模式'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('通勤'));
+      await tester.tap(find.text('通勤'));
+      await tester.pumpAndSettle();
+      final saved = AppSettings();
+      await saved.load();
+      expect(saved.hidesQueue('group-1'), isTrue);
+      expect(saved.hidesQueue('group-2'), isFalse);
+      expect(saved.hidesQueue(allAudioId), isFalse);
+      saved.privacy = NotificationPrivacy.always;
+      expect(saved.hidesQueue(offlineQueueId), isTrue);
+      saved.privacy = NotificationPrivacy.off;
+      expect(saved.hidesQueue('group-1'), isFalse);
+      saved.privacy = NotificationPrivacy.smart;
+      expect(saved.hidesQueue('group-1'), isTrue);
+    },
+  );
   test('10 distinct palettes in both modes', () {
     expect(themes.map((e) => e.name).toSet().length, 10);
     for (final dark in [true, false]) {

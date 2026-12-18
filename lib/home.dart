@@ -1,5 +1,4 @@
 import 'discover.dart';
-import 'download_manager.dart';
 import 'downloads_page.dart';
 import 'library_feeds.dart';
 import 'watch.dart';
@@ -178,7 +177,7 @@ class _HomeState extends State<Home> {
             await prefs.getString('playlist');
         if (raw != null) {
           library = PlaylistLibrary.decode(raw);
-          player.prepareQueueIfIdle(library.tracks);
+          player.prepareQueueIfIdle(library.tracks, startup: library);
         }
       } catch (_) {
         toast('本地播放列表读取失败');
@@ -321,9 +320,16 @@ class _HomeState extends State<Home> {
       MaterialPageRoute(
         builder: (_) => DownloadsPage(
           api: api,
-          openVideo: openVideo,
+          openVideo: (item) => openVideo(item.video, downloadId: item.id),
           playAudio: (video) {
-            unawaited(player.playTracks([video], 0, title: '离线音频'));
+            unawaited(
+              player.playTracks(
+                [video],
+                0,
+                title: builtInQueues[offlineQueueId],
+                queueId: offlineQueueId,
+              ),
+            );
             openPlayer();
           },
           mini: mini,
@@ -915,6 +921,7 @@ class _HomeState extends State<Home> {
     MaterialPageRoute(
       builder: (ctx) => SettingsPage(
         player: player,
+        groups: library.groups,
         account: api.name,
         loggedIn: api.uid != null,
         onAccount: () {
@@ -936,6 +943,7 @@ class _HomeState extends State<Home> {
   Future<void> openVideo(
     Video video, {
     Transfer? resume,
+    String? downloadId,
     FeedEntry entry = FeedEntry.home,
     String query = "",
     List<Video>? feed,
@@ -950,6 +958,7 @@ class _HomeState extends State<Home> {
       context,
       MaterialPageRoute(
         builder: (_) => Watch(
+          downloadId: downloadId,
           feed: feed,
           entry: entry,
           query: query,
@@ -1006,7 +1015,8 @@ class _HomeState extends State<Home> {
         player.playTracks(
           [transfer.video],
           0,
-          title: '纯音频',
+          title: builtInQueues[videoQueueId],
+          queueId: videoQueueId,
           position: transfer.position,
           autoplay: transfer.playing,
         ),
@@ -1579,21 +1589,6 @@ class _HomeState extends State<Home> {
                       label: const Text('观看历史'),
                     ),
                   ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: ListenableBuilder(
-                      listenable: downloadManager,
-                      builder: (_, _) => FilledButton.tonalIcon(
-                        onPressed: busy ? null : openDownloads,
-                        icon: const Icon(Icons.download_rounded, size: 18),
-                        label: Text(
-                          downloadManager.completed.isEmpty
-                              ? '离线下载'
-                              : '下载(${downloadManager.completed.length})',
-                        ),
-                      ),
-                    ),
-                  ),
                 ],
               ),
               const SizedBox(height: 16),
@@ -2110,6 +2105,7 @@ class _HomeState extends State<Home> {
                             tracks,
                             0,
                             title: scope == activeQueueId ? null : name,
+                            queueId: scope == activeQueueId ? null : scope,
                           ),
                   ),
                   const Spacer(),
@@ -2180,6 +2176,7 @@ class _HomeState extends State<Home> {
                                 tracks,
                                 i,
                                 title: scope == activeQueueId ? null : name,
+                                queueId: scope == activeQueueId ? null : scope,
                               ),
                         onLongPress: busy || activeSelection
                             ? null

@@ -104,16 +104,20 @@ class DownloadManager extends ChangeNotifier {
   static const maxConcurrent = 2;
 
   final SharedPreferencesAsync prefs = SharedPreferencesAsync();
-  final Dio _dio = Dio(
-    BaseOptions(
-      connectTimeout: const Duration(seconds: 20),
-      receiveTimeout: const Duration(minutes: 10),
-      headers: const {
-        'Referer': 'https://www.bilibili.com/',
-        'User-Agent': 'Mozilla/5.0',
-      },
-    ),
-  );
+  final Dio _dio;
+  DownloadManager({Dio? client})
+    : _dio =
+          client ??
+          Dio(
+            BaseOptions(
+              connectTimeout: const Duration(seconds: 20),
+              receiveTimeout: const Duration(minutes: 10),
+              headers: const {
+                'Referer': 'https://www.bilibili.com/',
+                'User-Agent': 'Mozilla/5.0',
+              },
+            ),
+          );
 
   final List<DownloadEntry> _entries = [];
   final Map<String, CancelToken> _tokens = {};
@@ -125,9 +129,8 @@ class DownloadManager extends ChangeNotifier {
 
   List<DownloadEntry> get entries => List.unmodifiable(_entries);
 
-  List<DownloadEntry> get completed => _entries
-      .where((e) => e.status == DownloadStatus.completed)
-      .toList();
+  List<DownloadEntry> get completed =>
+      _entries.where((e) => e.status == DownloadStatus.completed).toList();
 
   List<DownloadEntry> get active => _entries
       .where(
@@ -185,8 +188,10 @@ class DownloadManager extends ChangeNotifier {
     return fallback.path;
   }
 
-  StreamPair? findVideoPair(String videoKey) {
+  StreamPair? findVideoPair(String videoKey, {String? downloadId}) {
+    StreamPair? fallback;
     for (final e in _entries) {
+      if (downloadId != null && e.id != downloadId) continue;
       if (e.status == DownloadStatus.completed &&
           !e.audioOnly &&
           e.video.key == videoKey &&
@@ -194,10 +199,17 @@ class DownloadManager extends ChangeNotifier {
           e.audioPath != null &&
           File(e.videoPath!).existsSync() &&
           File(e.audioPath!).existsSync()) {
-        return (video: Uri.file(e.videoPath!), audio: Uri.file(e.audioPath!));
+        final pair = (
+          video: Uri.file(e.videoPath!),
+          audio: Uri.file(e.audioPath!),
+        );
+        if (downloadId != null || e.quality == settings.videoQuality) {
+          return pair;
+        }
+        fallback ??= pair;
       }
     }
-    return null;
+    return fallback;
   }
 
   String? findAudioPath(String videoKey) {
@@ -430,26 +442,31 @@ class DownloadManager extends ChangeNotifier {
       ),
     );
     final status = response.statusCode ?? 200;
-    if (status == 416 && partFile.existsSync() && existingBytes > 0) {
-      await partFile.rename(savePath);
-      onProgress(existingBytes, existingBytes, 0);
-      return;
+    final range = response.headers.value('content-range') ?? '';
+    final length = int.tryParse(response.headers.value('content-length') ?? '');
+    final body = response.data!;
+    final partial = RegExp(r'^bytes (\d+)-(\d+)/(\d+)$').firstMatch(range);
+    final total = int.tryParse(partial?.group(3) ?? '') ?? 0;
+    if (status == 416 ||
+        (status == 206 &&
+            (total <= existingBytes ||
+                int.tryParse(partial?.group(1) ?? '') != existingBytes ||
+                int.tryParse(partial?.group(2) ?? '') != total - 1 ||
+                (length != null && length != total - existingBytes)))) {
+      await body.stream.listen(null).cancel();
+      if (existingBytes == 0) throw const BiliException('下载范围异常，请重试');
+      if (status == 416 && range == 'bytes */$existingBytes') {
+        await partFile.rename(savePath);
+        onProgress(existingBytes, existingBytes, 0);
+        return;
+      }
+      // Discard an incompatible partial and retry once without a Range header.
+      await partFile.delete();
+      return _downloadFile(url, savePath, token, onProgress: onProgress);
     }
-
     final isResume = status == 206 && existingBytes > 0;
     if (!isResume) existingBytes = 0;
-
-    int totalBytes = 0;
-    final contentRange = response.headers.value('content-range');
-    if (isResume && contentRange != null && contentRange.contains('/')) {
-      totalBytes = int.tryParse(contentRange.split('/').last.trim()) ?? 0;
-    }
-    if (totalBytes <= 0) {
-      final len = int.tryParse(response.headers.value('content-length') ?? '');
-      if (len != null && len > 0) {
-        totalBytes = existingBytes + len;
-      }
-    }
+    final totalBytes = status == 206 ? total : length ?? 0;
 
     final sink = partFile.openWrite(
       mode: isResume ? FileMode.append : FileMode.write,
@@ -458,37 +475,37 @@ class DownloadManager extends ChangeNotifier {
     int lastBytes = received;
     var lastTime = DateTime.now();
     try {
-      final stream = response.data?.stream;
-      if (stream != null) {
-        await for (final chunk in stream) {
-          if (token.isCancelled) {
-            throw DioException.requestCancelled(
-              requestOptions: response.requestOptions,
-              reason: token.cancelError?.error ?? 'canceled',
-            );
-          }
-          sink.add(chunk);
-          received += chunk.length;
-          final now = DateTime.now();
-          final elapsedMs = now.difference(lastTime).inMilliseconds;
-          if (elapsedMs >= 250 || (totalBytes > 0 && received >= totalBytes)) {
-            final speed = elapsedMs > 0
-                ? (received - lastBytes) * 1000.0 / elapsedMs
-                : 0.0;
-            lastBytes = received;
-            lastTime = now;
-            onProgress(received, totalBytes, speed < 0 ? 0 : speed);
-          }
+      await for (final chunk in body.stream) {
+        if (token.isCancelled) {
+          throw DioException.requestCancelled(
+            requestOptions: response.requestOptions,
+            reason: token.cancelError?.error ?? 'canceled',
+          );
+        }
+        sink.add(chunk);
+        received += chunk.length;
+        final now = DateTime.now();
+        final elapsedMs = now.difference(lastTime).inMilliseconds;
+        if (elapsedMs >= 250 || (totalBytes > 0 && received >= totalBytes)) {
+          final speed = elapsedMs > 0
+              ? (received - lastBytes) * 1000.0 / elapsedMs
+              : 0.0;
+          lastBytes = received;
+          lastTime = now;
+          onProgress(received, totalBytes, speed < 0 ? 0 : speed);
         }
       }
       await sink.flush();
+    } finally {
       await sink.close();
-      await partFile.rename(savePath);
-      onProgress(received, totalBytes > 0 ? totalBytes : received, 0);
-    } catch (_) {
-      await sink.close();
-      rethrow;
     }
+    if (received == 0 ||
+        (totalBytes > 0 && received != totalBytes) ||
+        await partFile.length() != received) {
+      throw const BiliException('下载文件长度异常，请重试');
+    }
+    await partFile.rename(savePath);
+    onProgress(received, totalBytes > 0 ? totalBytes : received, 0);
   }
 
   Future<void> cancel(String id) async {
@@ -535,8 +552,8 @@ class DownloadManager extends ChangeNotifier {
 
   Future<void> _deleteFiles(DownloadEntry entry) async {
     try {
-      final base = _baseDir;
-      if (base != null) {
+      final base = await _resolveBaseDir();
+      if (RegExp(r'^[a-zA-Z0-9_-]+$').hasMatch(entry.id)) {
         final dir = Directory('$base/${entry.id}');
         if (await dir.exists()) {
           await dir.delete(recursive: true);
@@ -568,6 +585,7 @@ class DownloadManager extends ChangeNotifier {
     _running.clear();
     _entries.clear();
     _loaded = false;
+    _baseDir = null;
   }
 }
 

@@ -38,6 +38,7 @@ class Watch extends StatefulWidget {
     this.remove,
     required this.saved,
     this.resume,
+    this.downloadId,
     this.feed,
     this.entry = FeedEntry.home,
     this.query = "",
@@ -49,6 +50,7 @@ class Watch extends StatefulWidget {
   final BiliPlayer player;
   final Video video;
   final Transfer? resume;
+  final String? downloadId;
   final List<Video>? feed;
   final FeedEntry entry;
   final String query;
@@ -143,9 +145,7 @@ class _WatchState extends State<Watch>
     textureId = null;
     if (id != null) {
       unawaited(
-        _textureChannel
-            .invokeMethod<void>('dispose', id)
-            .catchError((_) {}),
+        _textureChannel.invokeMethod<void>('dispose', id).catchError((_) {}),
       );
     }
   }
@@ -396,16 +396,60 @@ class _WatchState extends State<Watch>
     system(full);
   }
 
+  StreamPair? localPair(Video video) => downloadManager.findVideoPair(
+    video.key,
+    downloadId: video.key == widget.video.key ? widget.downloadId : null,
+  );
+
+  Future<void> refreshLocalDetails(Video video) async {
+    try {
+      final result = await widget.api.detail(video);
+      if (!mounted ||
+          leaving ||
+          selected?.key != video.key ||
+          !result.parts.any((part) => part.key == video.key)) {
+        return;
+      }
+      discussion?.dispose();
+      setState(() {
+        info = result;
+        discussion = Discussion(widget.api, result)..addListener(redraw);
+      });
+      if (result.aid != 0) discussion!.load();
+      loadRelated();
+    } on Exception {
+      // Metadata is optional during offline playback.
+    }
+  }
+
   Future<void> details() async {
     setState(() => error = null);
     try {
-      final result = await widget.api.detail(widget.video);
+      final video = widget.video;
+      final local = portrait ? null : localPair(video);
+      if (widget.downloadId != null && local == null) {
+        throw const BiliException('本地文件已失效，请删除后重新下载');
+      }
+      final result = local == null
+          ? await widget.api.detail(video)
+          : (
+              published: 0,
+              face: '',
+              aid: 0,
+              author: 0,
+              comments: 0,
+              bullets: 0,
+              parts: [video],
+              views: 0,
+              date: '',
+              description: '',
+            );
       if (!mounted) {
         return;
       }
       final resume = widget.resume;
       final savedPos = resume == null && !portrait && settings.remember
-          ? await videoProgress.read(widget.video.bvid)
+          ? await videoProgress.read(video.bvid, cid: video.cid)
           : null;
       if (!mounted) return;
       final preferredCid = widget.video.cid ?? savedPos?.cid;
@@ -420,13 +464,14 @@ class _WatchState extends State<Watch>
       );
       setState(() {
         info = result;
+        if (local != null) recommendations = [];
         discussion = Discussion(widget.api, result)..addListener(redraw);
         selected = part;
       });
       if (!portrait && result.aid != 0) {
         discussion!.load();
       }
-      if (!portrait) {
+      if (!portrait && local == null) {
         loadRelated();
       }
       if (portrait) {
@@ -447,7 +492,10 @@ class _WatchState extends State<Watch>
         if (resume == null && startMs >= 5000 && mounted) {
           notice(context, '已从 ${formatTime(startMs ~/ 1000)} 续播');
         }
-        await start(startMs, resume?.playing ?? true);
+        await start(startMs, resume?.playing ?? true, preloaded: local);
+        if (local != null && mounted && !leaving) {
+          unawaited(refreshLocalDetails(video));
+        }
       }
     } catch (e) {
       if (mounted) {
@@ -489,7 +537,7 @@ class _WatchState extends State<Watch>
     try {
       final pair =
           preloaded ??
-          downloadManager.findVideoPair(current.key) ??
+          localPair(current) ??
           await widget.api.streams(current, qn: settings.videoQuality);
       if (!mounted || leaving || token != generation) {
         return;
@@ -765,13 +813,17 @@ class _WatchState extends State<Watch>
     }
     if (started) recordCurrentWatch();
     resetObservation();
+    final saved = settings.remember
+        ? await videoProgress.read(part.bvid, cid: part.cid)
+        : null;
+    if (!mounted || leaving) return;
     setState(() {
       selected = part;
-      ms = 0;
+      ms = saved?.ms ?? 0;
       streamError = null;
     });
     if (started) {
-      await start(0, wasPlaying);
+      await start(ms, wasPlaying);
     }
   }
 
@@ -1091,32 +1143,36 @@ class _WatchState extends State<Watch>
                             ),
                             inactiveTrackColor: Colors.white38,
                           ),
-                          child: ValueListenableBuilder<({int ms, int duration})>(
-                            valueListenable: progressNotifier,
-                            builder: (_, p, _) {
-                              final limit = math.max(1, p.duration).toDouble();
-                              return Slider(
-                                key: const Key('video-progress'),
-                                value: (dragging ?? p.ms.toDouble()).clamp(
-                                  0,
-                                  limit,
-                                ),
-                                max: limit,
-                                onChanged: (n) => setState(() => dragging = n),
-                                onChangeEnd: (n) {
-                                  setState(() {
-                                    ms = n.round();
-                                    dragging = null;
-                                    progressNotifier.value = (
-                                      ms: ms,
-                                      duration: duration,
-                                    );
-                                  });
-                                  command('seek', ms);
+                          child:
+                              ValueListenableBuilder<({int ms, int duration})>(
+                                valueListenable: progressNotifier,
+                                builder: (_, p, _) {
+                                  final limit = math
+                                      .max(1, p.duration)
+                                      .toDouble();
+                                  return Slider(
+                                    key: const Key('video-progress'),
+                                    value: (dragging ?? p.ms.toDouble()).clamp(
+                                      0,
+                                      limit,
+                                    ),
+                                    max: limit,
+                                    onChanged: (n) =>
+                                        setState(() => dragging = n),
+                                    onChangeEnd: (n) {
+                                      setState(() {
+                                        ms = n.round();
+                                        dragging = null;
+                                        progressNotifier.value = (
+                                          ms: ms,
+                                          duration: duration,
+                                        );
+                                      });
+                                      command('seek', ms);
+                                    },
+                                  );
                                 },
-                              );
-                            },
-                          ),
+                              ),
                         ),
                       ),
                     ],
